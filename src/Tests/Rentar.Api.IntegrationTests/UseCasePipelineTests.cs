@@ -1,12 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
+using Rentar.Modules.Customers.Application.Commands;
+using Rentar.Modules.Customers.Domain;
 using Rentar.Modules.Fleet.Application.Cars.Commands;
 using Rentar.Modules.Fleet.Application.Cars.Queries;
 using Rentar.Modules.Fleet.Application.Common.Models;
 using Rentar.Modules.Identity.Application.Users.Queries;
 using Rentar.Modules.Identity.Domain;
+using Rentar.Shared.Application.Behaviors;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Application.Validation;
-using Rentar.Shared.Infrastructure.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using System.Reflection;
 using Xunit;
@@ -14,43 +15,53 @@ using Xunit;
 namespace Rentar.Api.IntegrationTests;
 
 /// <summary>
-/// The decorators the host wraps a handler in, outermost first, as the handler's attributes ask: validation, then the
-/// cache, then the transaction, so invalid input never reaches the cache or a transaction, and a cache is cleared only
-/// once the change it tells about has committed.
+/// The behaviors the host wraps a handler in, outermost first: validation, then the cache when the use case opts into
+/// it, then the transaction around every command. Invalid input never reaches the cache or a transaction, and a cache is
+/// cleared only once the change it tells about has committed.
 /// </summary>
 public class UseCasePipelineTests(RentarApiFactory factory) : IntegrationTestBase(factory)
 {
     [Fact]
-    public void ATransactionalCommand_ThatChangesCachedAnswers_ClearsTheCacheOutsideItsTransaction()
+    public void ACommandThatChangesCachedAnswers_ClearsTheCacheOutsideItsTransaction()
     {
         Assert.Equal(
-            [typeof(ValidatingCommandHandler<DeleteCarCommand>), typeof(CacheInvalidatingCommandHandler<DeleteCarCommand>),
-                typeof(TransactionalCommandHandler<DeleteCarCommand>), typeof(DeleteCarCommandHandler)],
+            [typeof(CommandValidationBehavior<DeleteCarCommand>), typeof(CommandCacheInvalidationBehavior<DeleteCarCommand>),
+                typeof(CommandTransactionBehavior<DeleteCarCommand>), typeof(DeleteCarCommandHandler)],
             ChainOf<ICommandHandler<DeleteCarCommand>>());
+    }
+
+    [Fact]
+    public void ACommandThatChangesNoCachedAnswers_IsValidatedAndRunInItsTransaction()
+    {
+        Assert.Equal(
+            [typeof(CommandValidationBehavior<CreateCustomerCommand, Customer>),
+                typeof(CommandTransactionBehavior<CreateCustomerCommand, Customer>), typeof(CreateCustomerCommandHandler)],
+            ChainOf<ICommandHandler<CreateCustomerCommand, Customer>>());
     }
 
     [Fact]
     public void ACachedQuery_IsValidatedBeforeTheCacheIsRead()
     {
         Assert.Equal(
-            [typeof(ValidatingQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>>),
-                typeof(CachingQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>>), typeof(GetCarsByBrandQueryHandler)],
+            [typeof(QueryValidationBehavior<GetCarsByBrandQuery, Page<CarDetailResponse>>),
+                typeof(QueryCachingBehavior<GetCarsByBrandQuery, Page<CarDetailResponse>>), typeof(GetCarsByBrandQueryHandler)],
             ChainOf<IQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>>>());
     }
 
     [Fact]
-    public void AHandlerWithoutAttributes_IsOnlyValidated()
+    public void AQueryThatIsNotCached_IsOnlyValidated()
     {
         Assert.Equal(
-            [typeof(ValidatingQueryHandler<GetUsersQuery, Page<User>>), typeof(GetUsersQueryHandler)],
+            [typeof(QueryValidationBehavior<GetUsersQuery, Page<User>>), typeof(GetUsersQueryHandler)],
             ChainOf<IQueryHandler<GetUsersQuery, Page<User>>>());
     }
 
-    /// <summary>The types from the resolved service down to the handler, each decorator followed into the one it wraps.</summary>
+    /// <summary>The types from the resolved service down to the handler, each behavior followed into the one it wraps.</summary>
     private List<Type> ChainOf<TService>() where TService : notnull
     {
         var chain = new List<Type>();
-        object? current = Factory.Services.GetRequiredService<TService>();
+        using var scope = Factory.Services.CreateScope();
+        object? current = scope.ServiceProvider.GetRequiredService<TService>();
 
         while (current is not null)
         {

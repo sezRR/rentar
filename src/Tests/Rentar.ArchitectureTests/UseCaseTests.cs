@@ -1,11 +1,14 @@
-using Autofac;
 using FluentValidation;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Rentar.Shared.Application.Caching;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
+using Rentar.Shared.Infrastructure;
 using Rentar.Shared.Infrastructure.Modules;
-using System.Reflection;
+using Rentar.Shared.Infrastructure.Persistence;
 using Xunit;
 
 namespace Rentar.ArchitectureTests;
@@ -16,8 +19,15 @@ namespace Rentar.ArchitectureTests;
 /// </summary>
 public class UseCaseTests
 {
-    /// <summary>Every module's container setup, as the host registers it. Nothing is resolved.</summary>
-    internal static readonly Lazy<IContainer> ModuleContainer = new(BuildModuleContainer);
+    /// <summary>Every module's registrations, as the host adds them, with the shared ones they build on.</summary>
+    internal static readonly Lazy<IServiceCollection> ModuleServices = new(RegisterModules);
+
+    /// <summary>
+    /// <see cref="ModuleServices"/> built the way the host builds them: a singleton that captures a scoped service
+    /// fails the build. No database is contacted.
+    /// </summary>
+    internal static readonly Lazy<ServiceProvider> ModuleProvider = new(() =>
+        ModuleServices.Value.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }));
 
     public static TheoryData<string> ApplicationAssemblies()
     {
@@ -73,6 +83,38 @@ public class UseCaseTests
     }
 
     /// <summary>
+    /// The pipeline finds the unit of work of a command's module by the assembly that declares the command, so a use case
+    /// record lives in its handler's assembly, the module's Application.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ApplicationAssemblies))]
+    public void EveryUseCase_IsDeclaredInItsHandlersAssembly(string assemblyName)
+    {
+        var problems = HandlersIn(RentarAssembly.Parse(assemblyName))
+            .SelectMany(handler => UseCaseRegistrationExtensions.HandledInterfacesOf(handler)
+                .Select(handled => (Handler: handler, UseCase: handled.GetGenericArguments()[0])))
+            .Where(pair => pair.UseCase.Assembly != pair.Handler.Assembly)
+            .Select(pair => $"{pair.UseCase.FullName} should be declared in {pair.Handler.Assembly.GetName().Name}, next to {pair.Handler.Name}");
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// Transactions belong to each module's unit of work. An ambient <c>System.Transactions</c> transaction would not hold
+    /// what the unit of work commits, and a component that looks for one would find none.
+    /// </summary>
+    [Fact]
+    public void NoAssembly_UsesAmbientTransactions()
+    {
+        var users = RentarAssembly.All
+            .Where(assembly => assembly.Load().GetReferencedAssemblies()
+                .Any(reference => reference.Name is "System.Transactions" or "System.Transactions.Local"))
+            .Select(assembly => assembly.Name);
+
+        Assert.Empty(users);
+    }
+
+    /// <summary>
     /// A command is <c>&lt;UseCase&gt;Command</c> in a <c>Commands</c> namespace, a query <c>&lt;UseCase&gt;Query</c> in
     /// a <c>Queries</c> namespace, so what a use case does shows in its name and where it lives.
     /// </summary>
@@ -118,13 +160,23 @@ public class UseCaseTests
         Assert.Empty(shared);
     }
 
+    /// <summary>
+    /// Handlers, repositories and the module contexts live for a scope; whatever lives longer must not hold one, or one
+    /// request's context would serve the next.
+    /// </summary>
+    [Fact]
+    public void ModuleServices_Build_WithNoSingletonHoldingAScopedService()
+    {
+        Assert.NotNull(ModuleProvider.Value);
+    }
+
     [Fact]
     public void EveryHandler_IsRegisteredByItsModule()
     {
         var missing = ApplicationLayers()
             .SelectMany(HandlersIn)
             .SelectMany(UseCaseRegistrationExtensions.HandledInterfacesOf)
-            .Where(handled => !ModuleContainer.Value.IsRegistered(handled))
+            .Where(handled => !IsRegistered(handled))
             .Select(handled => handled.ToString());
 
         Assert.Empty(missing);
@@ -177,46 +229,75 @@ public class UseCaseTests
             .Select(ValidatedUseCaseOf)
             .OfType<Type>()
             .Select(useCase => typeof(IValidator<>).MakeGenericType(useCase))
-            .Where(service => !ModuleContainer.Value.IsRegistered(service))
+            .Where(service => !IsRegistered(service))
             .Select(service => service.ToString());
 
         Assert.Empty(missing);
     }
 
     /// <summary>
-    /// The handler decorators only look for these attributes on the handler kind they wrap, so one anywhere else would
-    /// silently do nothing.
+    /// One <see cref="PagedQueryValidator{TQuery}"/> is registered for every module, as an open generic constrained to
+    /// <see cref="Rentar.Shared.Application.Data.IPagedQuery"/>: every paged query gets it, and the container leaves it
+    /// out for every other query rather than failing to resolve its validators.
+    /// </summary>
+    [Fact]
+    public void ThePagingValidator_ChecksEveryPagedQuery_AndNoOther()
+    {
+        using var scope = ModuleProvider.Value.CreateScope();
+        var problems = new List<string>();
+
+        foreach (var query in ApplicationLayers()
+            .SelectMany(HandlersIn)
+            .SelectMany(UseCaseRegistrationExtensions.HandledInterfacesOf)
+            .Where(handled => handled.GetGenericTypeDefinition() == typeof(IQueryHandler<,>))
+            .Select(handled => handled.GetGenericArguments()[0]))
+        {
+            var isPaged = typeof(Rentar.Shared.Application.Data.IPagedQuery).IsAssignableFrom(query);
+            var getsPagingValidator = scope.ServiceProvider.GetServices(typeof(IValidator<>).MakeGenericType(query))
+                .Any(validator => validator!.GetType() is { IsGenericType: true } type
+                    && type.GetGenericTypeDefinition() == typeof(PagedQueryValidator<>));
+
+            if (isPaged != getsPagingValidator)
+            {
+                problems.Add(isPaged
+                    ? $"{query.Name} is paged, but PagedQueryValidator does not check it"
+                    : $"{query.Name} is not paged, but PagedQueryValidator checks it");
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// The cache behaviors only wrap the handler kind their marker belongs to, so a marker anywhere else would silently
+    /// do nothing: <see cref="ICachedQuery"/> is for a query record, <see cref="IInvalidatesCache"/> for a command record.
     /// </summary>
     [Theory]
     [MemberData(nameof(ApplicationAssemblies))]
-    public void EveryPipelineAttribute_IsOnTheHandleAsyncOfAHandlerItAppliesTo(string assemblyName)
+    public void EveryCacheMarker_IsOnAUseCaseItAppliesTo(string assemblyName)
     {
+        var assembly = RentarAssembly.Parse(assemblyName);
+        var handled = HandlersIn(assembly).SelectMany(UseCaseRegistrationExtensions.HandledInterfacesOf).ToList();
+        var queries = handled
+            .Where(i => i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>))
+            .Select(i => i.GetGenericArguments()[0])
+            .ToHashSet();
+        var commands = handled
+            .Where(i => i.GetGenericTypeDefinition() != typeof(IQueryHandler<,>))
+            .Select(i => i.GetGenericArguments()[0])
+            .ToHashSet();
         var problems = new List<string>();
 
-        foreach (var type in RentarAssembly.Parse(assemblyName).Load().GetTypes())
+        foreach (var type in assembly.Load().GetTypes())
         {
-            var handled = UseCaseRegistrationExtensions.HandledInterfacesOf(type).ToList();
-            var isCommandHandler = handled.Any(i => i.GetGenericTypeDefinition() != typeof(IQueryHandler<,>));
-            var isQueryHandler = handled.Any(i => i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>));
-            var handleAsync = type.GetMethod("HandleAsync");
-
-            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            if (typeof(ICachedQuery).IsAssignableFrom(type) && !queries.Contains(type))
             {
-                var onHandleAsync = method == handleAsync;
-                if (method.IsDefined(typeof(TransactionalAttribute)) && !(onHandleAsync && isCommandHandler))
-                {
-                    problems.Add($"{type.Name}.{method.Name} has [Transactional], which only applies to a command handler's HandleAsync");
-                }
+                problems.Add($"{type.Name} is an ICachedQuery, which only applies to a query a handler answers");
+            }
 
-                if (method.IsDefined(typeof(InvalidatesCacheAttribute)) && !(onHandleAsync && isCommandHandler))
-                {
-                    problems.Add($"{type.Name}.{method.Name} has [InvalidatesCache], which only applies to a command handler's HandleAsync");
-                }
-
-                if (method.IsDefined(typeof(CachedAttribute)) && !(onHandleAsync && isQueryHandler))
-                {
-                    problems.Add($"{type.Name}.{method.Name} has [Cached], which only applies to a query handler's HandleAsync");
-                }
+            if (typeof(IInvalidatesCache).IsAssignableFrom(type) && !commands.Contains(type))
+            {
+                problems.Add($"{type.Name} is an IInvalidatesCache, which only applies to a command a handler carries out");
             }
         }
 
@@ -256,10 +337,33 @@ public class UseCaseTests
         return null;
     }
 
-    /// <summary>Registers every module's container setup the way the host does. Nothing is resolved.</summary>
-    private static IContainer BuildModuleContainer()
+    internal static bool IsRegistered(Type service)
     {
-        var builder = new ContainerBuilder();
+        return ModuleServices.Value.Any(descriptor => descriptor.ServiceType == service);
+    }
+
+    /// <summary>
+    /// Registers every module the way the host does, with the shared infrastructure, logging and environment the host
+    /// adds. The contexts are never opened, but the host refuses to build one without a connection string.
+    /// </summary>
+    private static IServiceCollection RegisterModules()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [$"ConnectionStrings:{DatabaseConnection.ConnectionStringName}"] = "Host=localhost;Database=rentar"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton<IHostEnvironment>(new HostingEnvironment
+        {
+            ApplicationName = "Rentar.Api",
+            EnvironmentName = Environments.Production,
+            ContentRootPath = AppContext.BaseDirectory
+        });
+        services.AddLogging();
+        services.AddSharedInfrastructure();
 
         var modules = RentarAssembly.All
             .Where(assembly => assembly is { IsModule: true, Layer: "Infrastructure" })
@@ -269,9 +373,10 @@ public class UseCaseTests
 
         foreach (var module in modules)
         {
-            module.ConfigureContainer(builder);
+            module.AddServices(services, configuration);
         }
 
-        return builder.Build();
+        services.AddUseCasePipeline();
+        return services;
     }
 }

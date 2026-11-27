@@ -72,12 +72,14 @@ public class ModuleDatabaseTests
 
     /// <summary>
     /// A module's events go to its own outbox and its handlers record into its own inbox, so each module registers one
-    /// message store, over its own context, for its own Contracts and Application.
+    /// message store, over its own context, for its own Contracts and Application. The publisher finds it by an event's
+    /// assembly and the dispatcher by a handler's.
     /// </summary>
     [Fact]
     public void MessageStores_AreRegisteredOnePerModule_ForItsSchemaContractsAndApplication()
     {
-        var stores = ModuleServices.Value.GetServices<IModuleMessageStore>().OrderBy(store => store.Schema).ToList();
+        using var scope = ModuleServices.Value.CreateScope();
+        var stores = scope.ServiceProvider.GetServices<IModuleMessageStore>().OrderBy(store => store.Schema).ToList();
 
         Assert.Equal(ModulesWithDatabase.Select(module => module.ToLowerInvariant()), stores.Select(store => store.Schema));
         Assert.All(stores, store =>
@@ -85,7 +87,32 @@ public class ModuleDatabaseTests
             var module = ModulesWithDatabase.Single(m => m.ToLowerInvariant() == store.Schema);
             Assert.Equal($"Rentar.Modules.{module}.Contracts", store.ContractsAssembly.GetName().Name);
             Assert.Equal($"Rentar.Modules.{module}.Application", store.ApplicationAssembly.GetName().Name);
+            Assert.Same(store, scope.ServiceProvider.GetRequiredKeyedService<IModuleMessageStore>(store.ContractsAssembly));
+            Assert.Same(store, scope.ServiceProvider.GetRequiredKeyedService<IModuleMessageStore>(store.ApplicationAssembly));
         });
+    }
+
+    /// <summary>
+    /// A use case's repositories, message store and unit of work share one context per module and scope, so its writes
+    /// run on the connection that holds its transaction.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Contexts))]
+    public void Context_IsOnePerScope(Type contextType)
+    {
+        object first, second;
+        using (var scope = ModuleServices.Value.CreateScope())
+        {
+            first = scope.ServiceProvider.GetRequiredService(contextType);
+            Assert.Same(first, scope.ServiceProvider.GetRequiredService(contextType));
+        }
+
+        using (var scope = ModuleServices.Value.CreateScope())
+        {
+            second = scope.ServiceProvider.GetRequiredService(contextType);
+        }
+
+        Assert.NotSame(first, second);
     }
 
     [Theory]
@@ -111,7 +138,7 @@ public class ModuleDatabaseTests
         return RentarAssembly.Parse(type.Assembly.GetName().Name!).Module;
     }
 
-    /// <summary>Registers every module the way the host does, minus the Autofac container.</summary>
+    /// <summary>Registers every module the way the host does, with the logging the host adds.</summary>
     private static IServiceProvider BuildModuleServices()
     {
         // The contexts are only inspected, never opened, but the host refuses to build one without a connection string.
@@ -123,6 +150,7 @@ public class ModuleDatabaseTests
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging();
 
         var modules = RentarAssembly.All
             .Where(assembly => assembly is { IsModule: true, Layer: "Infrastructure" })

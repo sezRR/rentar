@@ -8,7 +8,7 @@ namespace Rentar.Shared.Application.Validation;
 /// lengths, formats and how fields relate to each other. Nothing that needs stored data; the handler checks that.
 /// </summary>
 /// <remarks>
-/// <c>RegisterUseCases</c> finds every validator and the handler decorators in <c>ValidatingHandlers</c> run it, so a
+/// <c>AddUseCases</c> finds every validator and the validation behaviors in <c>ValidationBehaviors</c> run it, so a
 /// handler never opts in. Each property stops at its first failing rule, so a missing value is reported once, not
 /// also as too short.
 /// </remarks>

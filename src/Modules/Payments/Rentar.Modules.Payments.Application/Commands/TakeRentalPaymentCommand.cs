@@ -1,6 +1,5 @@
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Payments.Contracts.Events;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 
@@ -15,7 +14,6 @@ public sealed record TakeRentalPaymentCommand(int RentalId);
 public sealed class TakeRentalPaymentCommandHandler(IPaymentGateway paymentGateway, IEventPublisher eventPublisher)
     : ICommandHandler<TakeRentalPaymentCommand>
 {
-    [Transactional]
     public async Task HandleAsync(TakeRentalPaymentCommand command, CancellationToken cancellationToken = default)
     {
         if (await paymentGateway.ChargeAsync(cancellationToken))

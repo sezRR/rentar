@@ -7,8 +7,8 @@ using Rentar.Shared.Kernel.Paging;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
-public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFactory)
-    : EfEntityRepositoryBase<Employee, CompaniesDbContext>(contextFactory), IEmployeeRepository
+public class EmployeeRepository(CompaniesDbContext context)
+    : EfEntityRepositoryBase<Employee, CompaniesDbContext>(context), IEmployeeRepository
 {
     /// <summary>Ids increase as employees join, so paging by id lists them in the order they joined.</summary>
     private static readonly PageKey<Employee> JoinOrder = new(employee => employee.Id);
@@ -20,10 +20,8 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
 
     public async Task<Page<Employee>> GetPageByCompanyAsync(int companyId, PageRequest? page, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-
         // The skip navigation reads through the EmployeeRoles join table.
-        return await context.Employees
+        return await Context.Employees
             .Include(e => e.Roles)
             .Where(e => e.CompanyId == companyId)
             .ToPageAsync(JoinOrder, page, cancellationToken);
@@ -31,9 +29,7 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
 
     public async Task<Employee?> GetByUserAsync(int companyId, int userId, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-
-        return await context.Employees
+        return await Context.Employees
             .Include(e => e.Roles)
             .Include(e => e.Company)
             .SingleOrDefaultAsync(e => e.CompanyId == companyId && e.UserId == userId, cancellationToken);
@@ -41,12 +37,10 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
 
     public async Task AddWithRolesAsync(Employee employee, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-
         // The roles are stored already: attached as they are, only the employee and its role grants are inserted.
-        context.Roles.AttachRange(employee.Roles);
-        context.Employees.Add(employee);
-        await SaveChangesAsync(context, cancellationToken);
+        Context.Roles.AttachRange(employee.Roles);
+        Context.Employees.Add(employee);
+        await SaveChangesAsync(cancellationToken);
     }
 
     protected override string? ConflictMessageFor(string index)
@@ -56,7 +50,6 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
 
     public async Task LockRemovalsAsync(int companyId, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        await context.Database.LockAsync(AdvisoryLocks.CompanyEmployees, companyId, cancellationToken);
+        await Context.Database.LockAsync(AdvisoryLocks.CompanyEmployees, companyId, cancellationToken);
     }
 }

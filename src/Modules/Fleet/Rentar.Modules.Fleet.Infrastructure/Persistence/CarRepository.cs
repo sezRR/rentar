@@ -8,14 +8,13 @@ using System.Linq.Expressions;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Persistence;
 
-public class CarRepository(IDbContextFactory<FleetDbContext> contextFactory) : EfEntityRepositoryBase<Car, FleetDbContext>(contextFactory), ICarRepository
+public class CarRepository(FleetDbContext context) : EfEntityRepositoryBase<Car, FleetDbContext>(context), ICarRepository
 {
     private static readonly PageKey<CarDetailResponse> DetailsKey = new(details => details.Id);
 
     public async Task<List<CarDetailResponse>> GetCarDetailsAsync(Expression<Func<Car, bool>> filter, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        return await ToDetails(context.Cars.Where(filter)).ToListAsync(cancellationToken);
+        return await ToDetails(Context.Cars.Where(filter)).ToListAsync(cancellationToken);
     }
 
     public Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(PageRequest? page, CancellationToken cancellationToken = default)
@@ -25,26 +24,22 @@ public class CarRepository(IDbContextFactory<FleetDbContext> contextFactory) : E
 
     public async Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(Expression<Func<Car, bool>> filter, PageRequest? page, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        return await ToDetails(context.Cars.Where(filter)).ToPageAsync(DetailsKey, page, cancellationToken);
+        return await ToDetails(Context.Cars.Where(filter)).ToPageAsync(DetailsKey, page, cancellationToken);
     }
 
     public async Task<CarDetailResponse?> GetCarDetailsByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        return await ToDetails(context.Cars.Where(car => car.Id == id)).SingleOrDefaultAsync(cancellationToken);
+        return await ToDetails(Context.Cars.Where(car => car.Id == id)).SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Car?> GetWithImagesAsync(int id, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        return await context.Cars.Include(car => car.Images).SingleOrDefaultAsync(car => car.Id == id, cancellationToken);
+        return await Context.Cars.Include(car => car.Images).SingleOrDefaultAsync(car => car.Id == id, cancellationToken);
     }
 
     public async Task LockImagesAsync(int id, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        await context.Database.LockAsync(AdvisoryLocks.CarImages, id, cancellationToken);
+        await Context.Database.LockAsync(AdvisoryLocks.CarImages, id, cancellationToken);
     }
 
     /// <summary>

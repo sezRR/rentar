@@ -7,7 +7,7 @@ public interface IRentalRepository : IEntityRepository<Rental>
 {
     /// <summary>
     /// Waits until no other transaction is booking the car or the customer, and keeps both reserved for this booking
-    /// until the ambient transaction ends.
+    /// until the use case's transaction ends.
     /// </summary>
     Task LockBookingsAsync(int carId, int customerId, CancellationToken cancellationToken = default);
 }

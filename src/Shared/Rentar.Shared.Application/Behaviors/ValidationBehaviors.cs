@@ -2,7 +2,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Rentar.Shared.Application.UseCases;
 
-namespace Rentar.Shared.Application.Validation;
+namespace Rentar.Shared.Application.Behaviors;
 
 /// <summary>
 /// Runs every validator of a use case and throws <see cref="ValidationException"/> with all their failures together.
@@ -29,8 +29,8 @@ internal static class UseCaseValidation
     }
 }
 
-/// <summary>Validates the command before the handler it wraps runs.</summary>
-public sealed class ValidatingCommandHandler<TCommand>(
+/// <summary>Validates the command before the handler it wraps runs. Wraps every command, outermost.</summary>
+public sealed class CommandValidationBehavior<TCommand>(
     ICommandHandler<TCommand> inner,
     IEnumerable<IValidator<TCommand>> validators) : ICommandHandler<TCommand>
 {
@@ -41,8 +41,8 @@ public sealed class ValidatingCommandHandler<TCommand>(
     }
 }
 
-/// <summary>Validates the command before the handler it wraps runs.</summary>
-public sealed class ValidatingCommandHandler<TCommand, TResult>(
+/// <summary>Validates the command before the handler it wraps runs. Wraps every command, outermost.</summary>
+public sealed class CommandValidationBehavior<TCommand, TResult>(
     ICommandHandler<TCommand, TResult> inner,
     IEnumerable<IValidator<TCommand>> validators) : ICommandHandler<TCommand, TResult>
 {
@@ -53,8 +53,8 @@ public sealed class ValidatingCommandHandler<TCommand, TResult>(
     }
 }
 
-/// <summary>Validates the query before the handler it wraps runs.</summary>
-public sealed class ValidatingQueryHandler<TQuery, TResult>(
+/// <summary>Validates the query before the handler it wraps runs. Wraps every query, outermost.</summary>
+public sealed class QueryValidationBehavior<TQuery, TResult>(
     IQueryHandler<TQuery, TResult> inner,
     IEnumerable<IValidator<TQuery>> validators) : IQueryHandler<TQuery, TResult>
 {

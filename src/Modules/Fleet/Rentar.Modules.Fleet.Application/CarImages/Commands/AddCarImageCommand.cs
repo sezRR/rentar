@@ -1,6 +1,5 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Domain;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Application.Caching;
@@ -14,13 +13,14 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the car already has the most images it may have or the file is not a PNG
 /// or JPEG.
 /// </summary>
-public sealed record AddCarImageCommand(int CarId, FileUpload? File);
+public sealed record AddCarImageCommand(int CarId, FileUpload? File) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<AddCarImageCommand, CarImage>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
-    [Transactional]
     public async Task<CarImage> HandleAsync(AddCarImageCommand command, CancellationToken cancellationToken = default)
     {
         // Concurrent uploads to the car take turns, so each counts the images the ones before it added.

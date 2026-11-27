@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Payments.Application;
@@ -24,18 +23,15 @@ public sealed class PaymentsModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<PaymentsDbContext>(PaymentsDbContext.Schema);
+        services.AddModuleDbContext<PaymentsDbContext>(PaymentsDbContext.Schema, typeof(PaymentsModuleApi).Assembly);
         services.AddModuleMessaging<PaymentsDbContext>(typeof(IPaymentsModuleApi).Assembly, typeof(PaymentsModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
 
-        // Registered with the framework rather than Autofac, so a host (the tests) can put another gateway in its place.
+        // A host (the tests) can put another gateway in its place.
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<PaymentsModuleApi>().As<IPaymentsModuleApi>().SingleInstance();
+        services.AddScoped<IPaymentsModuleApi, PaymentsModuleApi>();
 
-        builder.RegisterUseCases(typeof(TakePaymentCommand).Assembly);
+        services.AddUseCases(typeof(TakePaymentCommand).Assembly);
     }
 }

@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +26,7 @@ public sealed class IdentityModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<IdentityDbContext>(IdentityDbContext.Schema);
+        services.AddModuleDbContext<IdentityDbContext>(IdentityDbContext.Schema, typeof(IdentityModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, IdentityDevelopmentDataSeeder>();
         services.AddModuleMessaging<IdentityDbContext>(typeof(IIdentityModuleApi).Assembly, typeof(IdentityModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
@@ -58,14 +57,11 @@ public sealed class IdentityModule : IModule
                     IssuerSigningKey = SecurityKeyHelper.CreateSecurityKey(tokenOptions.Value.SecurityKey)
                 };
             });
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<UserRepository>().As<IUserRepository>().SingleInstance();
-        builder.RegisterType<JwtHelper>().As<ITokenHelper>().SingleInstance();
-        builder.RegisterType<IdentityModuleApi>().As<IIdentityModuleApi>().SingleInstance();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddSingleton<ITokenHelper, JwtHelper>();
+        services.AddScoped<IIdentityModuleApi, IdentityModuleApi>();
 
-        builder.RegisterUseCases(typeof(GetUsersQuery).Assembly);
+        services.AddUseCases(typeof(GetUsersQuery).Assembly);
     }
 }

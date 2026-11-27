@@ -8,7 +8,7 @@ using Rentar.Shared.Kernel.Exceptions;
 
 namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 
-public class RentalRepository(IDbContextFactory<RentalsDbContext> contextFactory) : EfEntityRepositoryBase<Rental, RentalsDbContext>(contextFactory), IRentalRepository
+public class RentalRepository(RentalsDbContext context) : EfEntityRepositoryBase<Rental, RentalsDbContext>(context), IRentalRepository
 {
     /// <remarks>
     /// Transaction-level advisory locks, taken car first, then customer, by every booking, so two bookings never wait
@@ -17,9 +17,8 @@ public class RentalRepository(IDbContextFactory<RentalsDbContext> contextFactory
     /// </remarks>
     public async Task LockBookingsAsync(int carId, int customerId, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        await context.Database.LockAsync(AdvisoryLocks.CarBookings, carId, cancellationToken);
-        await context.Database.LockAsync(AdvisoryLocks.CustomerBookings, customerId, cancellationToken);
+        await Context.Database.LockAsync(AdvisoryLocks.CarBookings, carId, cancellationToken);
+        await Context.Database.LockAsync(AdvisoryLocks.CustomerBookings, customerId, cancellationToken);
     }
 
     public override async Task AddAsync(Rental entity, CancellationToken cancellationToken = default)

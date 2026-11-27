@@ -4,13 +4,12 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 
 namespace Rentar.Modules.Customers.Infrastructure.Persistence;
 
-internal sealed class CustomersDevelopmentDataSeeder(IDbContextFactory<CustomersDbContext> contextFactory) : IDevelopmentDataSeeder
+internal sealed class CustomersDevelopmentDataSeeder(CustomersDbContext database) : IDevelopmentDataSeeder
 {
     public int Order => 40;
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         foreach (var (key, userId, companyId) in new[]
         {
             ("customers.member", context.GetId("identity.member"), (int?)context.GetId("companies.demo")),

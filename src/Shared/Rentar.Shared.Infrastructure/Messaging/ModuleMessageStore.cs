@@ -1,36 +1,33 @@
 using Microsoft.EntityFrameworkCore;
+using Rentar.Shared.Application.Data;
+using Rentar.Shared.Infrastructure.Persistence;
 using System.Reflection;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 internal sealed class ModuleMessageStore<TContext>(
-    IDbContextFactory<TContext> contextFactory,
+    TContext context,
+    ModuleUnitOfWork<TContext> unitOfWork,
     Assembly contractsAssembly,
     Assembly applicationAssembly) : IModuleMessageStore where TContext : DbContext
 {
-    private readonly Lazy<string> _schema = new(() =>
-    {
-        using var context = contextFactory.CreateDbContext();
-        return context.Model.GetDefaultSchema()
-            ?? throw new InvalidOperationException($"{typeof(TContext).Name} has no default schema; every module context sets one.");
-    });
-
-    public string Schema => _schema.Value;
+    public string Schema => context.Model.GetDefaultSchema()
+        ?? throw new InvalidOperationException($"{typeof(TContext).Name} has no default schema; every module context sets one.");
 
     public Assembly ContractsAssembly { get; } = contractsAssembly;
 
     public Assembly ApplicationAssembly { get; } = applicationAssembly;
 
-    public async Task AddToOutboxAsync(OutboxMessage message, CancellationToken cancellationToken = default)
+    public IUnitOfWork UnitOfWork { get; } = unitOfWork;
+
+    public Task AddToOutboxAsync(OutboxMessage message, CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         context.Set<OutboxMessage>().Add(message);
-        await context.SaveChangesAsync(cancellationToken);
+        return SaveAsync(cancellationToken);
     }
 
     public async Task<List<OutboxMessage>> GetDueAsync(DateTimeOffset now, int batchSize, int maxAttempts, CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Set<OutboxMessage>()
             .Where(m => m.ProcessedOn == null && m.Attempts < maxAttempts && m.NextAttemptOn <= now)
             .OrderBy(m => m.OccurredOn)
@@ -41,7 +38,6 @@ internal sealed class ModuleMessageStore<TContext>(
 
     public async Task MarkProcessedAsync(Guid messageId, DateTimeOffset processedOn, CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await context.Set<OutboxMessage>()
             .Where(m => m.Id == messageId)
             .ExecuteUpdateAsync(message => message
@@ -56,7 +52,6 @@ internal sealed class ModuleMessageStore<TContext>(
         string error,
         CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await context.Set<OutboxMessage>()
             .Where(m => m.Id == messageId)
             .ExecuteUpdateAsync(message => message
@@ -67,14 +62,25 @@ internal sealed class ModuleMessageStore<TContext>(
 
     public async Task<bool> HasHandledAsync(Guid messageId, string handler, CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Set<InboxMessage>().AnyAsync(m => m.MessageId == messageId && m.Handler == handler, cancellationToken);
     }
 
     public async Task MarkHandledAsync(Guid messageId, string handler, DateTimeOffset processedOn, CancellationToken cancellationToken = default)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         context.Set<InboxMessage>().Add(new InboxMessage { MessageId = messageId, Handler = handler, ProcessedOn = processedOn });
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
+    }
+
+    /// <summary>Saves at once, like the module's repositories, and forgets what the context tracked either way.</summary>
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            context.ChangeTracker.Clear();
+        }
     }
 }

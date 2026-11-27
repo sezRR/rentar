@@ -318,8 +318,8 @@ src/
   Shared/
     Rentar.Shared.Kernel            exceptions, entity and integration event markers (no dependencies)
     Rentar.Shared.Application       use case handler interfaces, event publisher and handler interfaces, validation,
-                                    [Transactional], [Cached] and [InvalidatesCache]
-    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext wiring, handler decorators, IModule,
+                                    the unit of work, the handler behaviors (Behaviors/), ICachedQuery and IInvalidatesCache
+    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext and unit of work, use case registration, IModule,
                                     messaging (outbox publisher and processor, in-memory event bus, inbox dispatcher)
     Rentar.Shared.Presentation      endpoint discovery, versioned route groups, maintenance gate, exception handler, v1 envelope
   Modules/<Module>/
@@ -415,16 +415,17 @@ OutboxProcessor ── IEventBus (in-memory) ── IntegrationEventDispatcher
   (`CustomerCreatedEventHandler`) in the subscriber's `Application/EventHandlers`: like an endpoint, it turns
   the event into one of its own use cases and runs it.
 - **Outbox.** A use case publishes through `IEventPublisher`, which adds the event to the `OutboxMessages` table in the
-  publishing module's own schema, inside the use case's transaction (`[Transactional]`; the publisher refuses
-  otherwise). So an event exists exactly when its change does: a rolled back use case publishes nothing, and a
+  publishing module's own schema, inside the use case's transaction (every command runs in its module's; the
+  publisher refuses outside one). So an event exists exactly when its change does: a rolled back use case publishes nothing, and a
   committed one never loses its event. Every module has an outbox and an inbox, so even Payments, which stores no
   data, has a `payments` schema now.
 - **Event bus.** `OutboxProcessor` hands every due message to the `IEventBus` and marks it processed once the bus
   took it. `OutboxBackgroundService` runs it as soon as a transaction that published an event commits, and every
   `Messaging:Outbox:PollingInterval` for retries. `InMemoryEventBus` delivers within the process; a broker (RabbitMQ,
   Azure Service Bus) can replace it, with its consumers handing messages to `IntegrationEventDispatcher`.
-- **Inbox.** Delivery is at least once, so `IntegrationEventDispatcher` runs each subscriber in a transaction of its own
-  together with an `InboxMessages` row in the subscriber's schema, keyed by message id and handler. A message delivered
+- **Inbox.** Delivery is at least once, so `IntegrationEventDispatcher` runs each subscriber in a scope and a transaction
+  of its own (its module's unit of work, which the subscriber's use case joins) together with an `InboxMessages` row in
+  the subscriber's schema, keyed by message id and handler. A message delivered
   again is skipped by the handlers that already handled it, and two processes delivering the same message can not both
   apply it.
 - **Failures.** A failing reaction rolls back only itself; the other subscribers still handle the event. The message
@@ -446,9 +447,9 @@ Boundary rules (checked by `Rentar.ArchitectureTests` on the compiled assemblies
 - Infrastructure is the module's composition root (`IModule`); it is the only module project the host references.
 - Shared projects never reference a module.
 
-Adding a module: create the five projects, implement `IModule` in its Infrastructure (register its context with
-`AddModuleDbContext<TContext>("<schema>")` and its use cases with `RegisterUseCases(<Application assembly>)`), and add
-it to the `modules` array in `Program.cs`.
+Adding a module: create the five projects, implement `IModule` in its Infrastructure (in `AddServices`, register its
+context with `AddModuleDbContext<TContext>("<schema>", <Application assembly>)`, its repositories and module API, and
+its use cases with `AddUseCases(<Application assembly>)`), and add it to the `modules` array in `Program.cs`.
 
 **Use cases**
 
@@ -494,13 +495,15 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
   every item as one page. Repositories page in the database by key (`GetPageAsync`, or `ToPageAsync` with a
   `PageKey<T>`), and one shared `PagedQueryValidator` checks the size of every such query, so a list query needs no
   validator of its own for it.
-- `RegisterUseCasePipeline` (called once in `Program.cs`) wraps every handler in Autofac decorators, as the
-  attributes on its `HandleAsync` ask. From the outside in: validation, the cache (`CachingQueryHandler` for
-  `[Cached]`, `CacheInvalidatingCommandHandler` for `[InvalidatesCache]`), then the transaction
-  (`TransactionalCommandHandler` for `[Transactional]`). Invalid input never reaches the cache or a transaction, and a
-  cache is cleared only once the change it tells about has committed. A decorator reads the attributes of the handler
-  class it wraps from Autofac's `IDecoratorContext`; a handler with none of them is only validated.
-  `UseCasePipelineTests` pins the order.
+- `AddUseCasePipeline` (called once in `Program.cs`, after every module is added) wraps every handler in the
+  behaviors in `Rentar.Shared.Application/Behaviors`, MediatR style but as plain decorators of the handler interfaces,
+  registered with Scrutor's `Decorate`. From the outside in: validation (`CommandValidationBehavior`,
+  `QueryValidationBehavior`), the cache (`QueryCachingBehavior` for a query that implements `ICachedQuery`,
+  `CommandCacheInvalidationBehavior` for a command that implements `IInvalidatesCache`), then the transaction
+  (`CommandTransactionBehavior`, around every command). Invalid input never reaches the cache or a transaction, and a
+  cache is cleared only once the change it tells about has committed. The cache behaviors are constrained to their
+  marker, and Scrutor leaves them off every other handler: a query without a marker is only validated, and a command is
+  validated and run in its transaction. `UseCasePipelineTests` pins the order.
 - `Rentar.ArchitectureTests` checks that no managers or services are left, that every handler is sealed and named
   after its record, that every command and query is named and filed after its kind, that every use case has exactly
   one handler, that every handler is registered, and the same for validators. It also checks that Application
@@ -508,10 +511,12 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
   every repository and module API method returns a `Task` and takes a `CancellationToken`. For events it checks that
   each is a sealed record named `*Event` in its module's `Contracts.Events` with at least one subscriber, that each
   event handler is sealed, named after its one event (`<Event>Handler`), filed in `EventHandlers` and registered, that
-  whatever publishes is a use case handler with `[Transactional]`, and that every module's context maps an
-  outbox and an inbox and registers them for its own Contracts and Application. `[Transactional]` and
-  `[InvalidatesCache]` may only sit on a command handler's `HandleAsync`, `[Cached]` only on a query handler's, since
-  the decorators look nowhere else.
+  whatever publishes is a command handler, and that every module's context maps an outbox and an inbox and registers
+  them for its own Contracts and Application. Since a command finds its module's unit of work by the assembly that
+  declares it, every use case record lives in its handler's assembly, and no assembly uses `System.Transactions`.
+  `IInvalidatesCache` may only be implemented by a command record and `ICachedQuery` only by a query record, since the
+  behaviors wrap nothing else. The module registrations must build with no singleton holding a scoped service, and
+  `PagedQueryValidator` must check every paged query and no other.
 
 <br>
 
@@ -548,8 +553,8 @@ Each rule has one home, chosen by what it needs:
 | Needs stored data: unique email, record exists (a car's brand and color, an image's car), a brand or color no car has before it is deleted, at most 5 images per car | The handler, backed by the database's keys and unique indexes | A Kernel exception (`ConflictException`, `NotFoundException`, `BusinessRuleException`, ...) |
 | Must hold for an entity however it is changed | The domain, once entities have behavior. Today they are plain data, so none live there yet | |
 
-- Validators run on their own. `RegisterUseCases` registers them, and a decorator (`RegisterUseCasePipeline`, called
-  once in `Program.cs`) runs a use case's validators before its handler, ahead of every other decorator. A use case
+- Validators run on their own. `AddUseCases` registers them, and a behavior (`AddUseCasePipeline`, called once in
+  `Program.cs`) runs a use case's validators before its handler, ahead of every other behavior. A use case
   with no validator passes. Handlers have no attribute to forget.
 - Each property stops at its first failing rule, so an empty name is reported as missing, not also as too short.
 - When several use cases take the same field, its rules live once in `<Entity>Rules` as `IRuleBuilder` extensions,
@@ -565,23 +570,31 @@ Each rule has one home, chosen by what it needs:
   `ConflictException`, `ForbiddenException`, `InvalidCredentialsException`, `UnavailableException`) when they refuse a request.
   `ApiExceptionHandler`, an ASP.NET Core `IExceptionHandler`, turns them into problem details for v2 and into the
   `{ success, message, data }` body for v1. `V1ContractTests` pins every v1 response.
-- Attributes on a handler's `HandleAsync`, applied by the decorators above:
-  - `[Transactional]` runs the handler in a `TransactionScope` that flows across awaits
-    (`TransactionScopeAsyncFlowOption.Enabled`) and commits once its task succeeds. Repositories open one context
-    after another and Npgsql hands each the transaction's connection, so the transaction stays local; two
-    connections open at once would need a distributed transaction, which fails. The level is read committed
-    (`TransactionalAttribute.DefaultIsolationLevel`), as are the transactions event handlers and development seeding
-    run in, since a use case can only join a transaction at its own level. Under serializable PostgreSQL aborted one
-    of two concurrent requests with SQLSTATE 40001, which nothing retried, so its client got a 500.
+- Transactions: every command runs in its module's transaction, through that module's `IUnitOfWork` over the
+  module's context for the scope (one per request), which its repositories and message store share.
+  `CommandTransactionBehavior` begins it, saves and commits once the handler succeeds, and rolls it back otherwise; a
+  command run inside a transaction already open (the event dispatcher's, or development seeding's) joins it.
+  - Repositories save each write at once (write-through), so a generated id is set when the write returns and a later
+    read sees it; the transaction makes the command's writes commit or roll back together. After each write the
+    context forgets what it tracked, as if the write had run on a context of its own.
+  - Work that must wait for the outcome registers a callback on the unit of work: an image file is deleted once the
+    change that drops it commits, a file stored for a change that rolls back is deleted again, a cache tag is dropped
+    again once an outer transaction commits, and the outbox signals delivery after commit.
+  - A command changes only its own module's data. Reading another module through its API runs on that module's own
+    connection, outside the transaction, which at read committed sees what a read inside it would.
+  - The level is read committed. Under serializable PostgreSQL aborted one of two concurrent requests with SQLSTATE
+    40001, which nothing retried, so its client got a 500.
   - A use case whose check a concurrent one could make stale takes a transaction-level advisory lock first
     (`AdvisoryLocks`, one class per kind of thing locked), so the two take turns and the second answers with the use
     case's own refusal: bookings lock their car and customer, an image upload its car (at most five images), and
     removing an employee its company (one employee keeps every permission).
-  - `[Cached(tag, minutes)]` answers a query from `HybridCache` (in memory), keyed by the query's type and its JSON,
-    e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the cancellation token is not part of the
-    key. Concurrent misses for one query run the handler once.
-  - `[InvalidatesCache(tag)]` drops every answer cached under the tag once the command has succeeded. Fleet's car
-    lists use `CarQueryCache.Tag`, which every change to a car, its brand or color name, or its images invalidates.
+- Caching, which a use case's record opts into by implementing a marker, applied by the behaviors above:
+  - `ICachedQuery` (`static CacheTag`, `static CacheDuration`) answers a query from `HybridCache` (in memory), keyed by
+    the query's type and its JSON, e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the
+    cancellation token is not part of the key. Concurrent misses for one query run the handler once.
+  - `IInvalidatesCache` (`static CacheTags`) drops every answer cached under its tags once the command has succeeded.
+    Fleet's car lists use `CarQueryCache.Tag`, which every change to a car, its brand or color name, or its images
+    invalidates.
 - No response carries a password hash or salt, in v2 or v1: v1's user bodies (`users/getall`, `getbymail`,
   `getuserbyid`, `update`, `auth/checkpassword`) are a `UserResponse` with the fields v1 always sent, less those two.
 - Security: PBKDF2 password hashing (ASP.NET Core Identity's `PasswordHasher`, HMAC-SHA512, 210,000 iterations,
@@ -590,7 +603,7 @@ Each rule has one home, chosen by what it needs:
   fewer iterations. The test host hashes with 1,000 iterations to keep the suite fast.
 - Uploaded car images are stored under `src/Bootstrapper/Rentar.Api/wwwroot/uploads` (`Paths:DefaultCarImagePath`)
 
-**Dependency Resolver**: _Autofac_
+**Dependency Resolver**: _Microsoft.Extensions.DependencyInjection, with Scrutor for scanning and decoration_
 
 **Validation**: _FluentValidation_
 

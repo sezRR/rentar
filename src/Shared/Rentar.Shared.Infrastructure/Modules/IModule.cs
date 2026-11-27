@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,9 +10,9 @@ public interface IModule
 {
     string Name { get; }
 
-    /// <summary>Framework registrations: the module's context, options, endpoints.</summary>
+    /// <summary>
+    /// Everything the module registers: its context and unit of work, messaging, options, endpoints, repositories,
+    /// module API and use cases. The host wraps the use cases in their behaviors once every module is added.
+    /// </summary>
     void AddServices(IServiceCollection services, IConfiguration configuration);
-
-    /// <summary>Autofac registrations: the module's services, wrapped by the aspect interceptors where needed.</summary>
-    void ConfigureContainer(ContainerBuilder builder);
 }

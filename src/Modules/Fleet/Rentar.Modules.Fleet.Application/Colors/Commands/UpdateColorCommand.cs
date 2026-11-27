@@ -8,11 +8,13 @@ using Rentar.Modules.Fleet.Application.Cars;
 namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 
 /// <summary>Replaces the color; throws <see cref="BusinessRuleException"/> when the name is shorter than two characters.</summary>
-public sealed record UpdateColorCommand(int Id, string ColorName);
+public sealed record UpdateColorCommand(int Id, string ColorName) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class UpdateColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<UpdateColorCommand>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
     public async Task HandleAsync(UpdateColorCommand command, CancellationToken cancellationToken = default)
     {
         // No validator on purpose: v1 has always answered a short name with the color's own refusal

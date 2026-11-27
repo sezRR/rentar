@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Rentals.Application;
@@ -23,17 +22,14 @@ public sealed class RentalsModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<RentalsDbContext>(RentalsDbContext.Schema);
+        services.AddModuleDbContext<RentalsDbContext>(RentalsDbContext.Schema, typeof(RentalsModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, RentalsDevelopmentDataSeeder>();
         services.AddModuleMessaging<RentalsDbContext>(typeof(IRentalsModuleApi).Assembly, typeof(RentalsModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<RentalRepository>().As<IRentalRepository>().SingleInstance();
-        builder.RegisterType<RentalsModuleApi>().As<IRentalsModuleApi>().SingleInstance();
+        services.AddScoped<IRentalRepository, RentalRepository>();
+        services.AddScoped<IRentalsModuleApi, RentalsModuleApi>();
 
-        builder.RegisterUseCases(typeof(GetRentalsQuery).Assembly);
+        services.AddUseCases(typeof(GetRentalsQuery).Assembly);
     }
 }

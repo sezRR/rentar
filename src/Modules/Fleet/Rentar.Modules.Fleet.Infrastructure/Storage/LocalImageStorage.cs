@@ -1,16 +1,25 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Rentar.Modules.Fleet.Application.CarImages;
-using System.Transactions;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
+using Rentar.Modules.Fleet.Infrastructure.Persistence;
+using Rentar.Shared.Application.Data;
+using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Storage;
 
 /// <summary>
-/// Keeps uploaded images in the configured uploads folder on local disk.
+/// Keeps uploaded images in the configured uploads folder on local disk. The files follow the transaction of Fleet's
+/// unit of work: a file stored for a change that rolls back is deleted, and a file is deleted only once the change that
+/// drops it has committed.
 /// </summary>
-public class LocalImageStorage(IOptions<ImageStorageOptions> options, IHostEnvironment environment) : IImageStorage
+public class LocalImageStorage(
+    IOptions<ImageStorageOptions> options,
+    IHostEnvironment environment,
+    ModuleUnitOfWork<FleetDbContext> unitOfWork) : IImageStorage
 {
+    private readonly IUnitOfWork _unitOfWork = unitOfWork;
+
     public string UploadsPath { get; } = Path.GetFullPath(options.Value.DefaultCarImagePath, environment.ContentRootPath);
 
     public async Task<string> SaveAsync(FileUpload file, CancellationToken cancellationToken = default)
@@ -36,13 +45,14 @@ public class LocalImageStorage(IOptions<ImageStorageOptions> options, IHostEnvir
             throw;
         }
 
-        OnTransactionEnd(committed =>
+        if (_unitOfWork.HasActiveTransaction)
         {
-            if (!committed)
+            _unitOfWork.OnRolledBack(() =>
             {
                 File.Delete(fullPath);
-            }
-        });
+                return Task.CompletedTask;
+            });
+        }
 
         return fileName;
     }
@@ -67,31 +77,17 @@ public class LocalImageStorage(IOptions<ImageStorageOptions> options, IHostEnvir
         // Only the file name is kept so a stored value can not point outside the uploads folder.
         var fullPath = Path.Combine(UploadsPath, Path.GetFileName(fileName));
 
-        if (Transaction.Current == null)
+        if (!_unitOfWork.HasActiveTransaction)
         {
             File.Delete(fullPath);
             return;
         }
 
-        OnTransactionEnd(committed =>
+        _unitOfWork.OnCommitted(() =>
         {
-            if (committed)
-            {
-                File.Delete(fullPath);
-            }
+            File.Delete(fullPath);
+            return Task.CompletedTask;
         });
-    }
-
-    private static void OnTransactionEnd(Action<bool> action)
-    {
-        var transaction = Transaction.Current;
-        if (transaction == null)
-        {
-            return;
-        }
-
-        transaction.TransactionCompleted += (_, e) =>
-            action(e.Transaction?.TransactionInformation.Status == TransactionStatus.Committed);
     }
 
     private static string NewFileName(FileUpload file)

@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rentar.Shared.Application.Events;
-using Rentar.Shared.Application.Transactions;
-using Rentar.Shared.Infrastructure.UseCases;
 using Rentar.Shared.Kernel.Events;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -10,13 +8,13 @@ using System.Reflection;
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Runs every module's handler of an event once per message. Each handler runs in a transaction of its own together
-/// with the inbox entry that records it, so a handler that fails leaves nothing behind and is tried again with the
-/// next delivery, while the ones that succeeded are skipped then.
+/// Runs every module's handler of an event once per message. Each handler runs in a scope of its own, in a transaction
+/// of its module's unit of work together with the inbox entry that records it, so a handler that fails leaves nothing
+/// behind and is tried again with the next delivery, while the ones that succeeded are skipped then. The use case the
+/// handler runs joins that transaction.
 /// </summary>
 public sealed partial class IntegrationEventDispatcher(
-    IServiceProvider serviceProvider,
-    IEnumerable<IModuleMessageStore> stores,
+    IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     ILogger<IntegrationEventDispatcher> logger)
 {
@@ -25,7 +23,8 @@ public sealed partial class IntegrationEventDispatcher(
 
     private static readonly ConcurrentDictionary<Type, Func<object, IIntegrationEvent, CancellationToken, Task>> Handlers = new();
 
-    private readonly IReadOnlyList<IModuleMessageStore> _stores = stores.ToList();
+    /// <summary>The handler types of each event type, found once; each is resolved anew for every message.</summary>
+    private readonly ConcurrentDictionary<Type, IReadOnlyList<Type>> _subscribers = new();
 
     /// <summary>Throws, once every handler has had its turn, when any of them failed.</summary>
     public async Task DispatchAsync(Guid messageId, IIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -35,24 +34,35 @@ public sealed partial class IntegrationEventDispatcher(
             .CreateDelegate<Func<object, IIntegrationEvent, CancellationToken, Task>>());
         var failures = new List<Exception>();
 
-        foreach (var handler in serviceProvider.GetServices(typeof(IIntegrationEventHandler<>).MakeGenericType(eventType)))
+        foreach (var handlerType in SubscribersOf(eventType))
         {
-            var handlerName = handler!.GetType().FullName!;
-            var inbox = _stores.SingleOrDefault(store => store.ApplicationAssembly == handler.GetType().Assembly)
+            var handlerName = handlerType.FullName!;
+
+            // A scope of its own, so what a failed handler leaves in its module's context goes with it.
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var inbox = scope.ServiceProvider.GetKeyedService<IModuleMessageStore>(handlerType.Assembly)
                 ?? throw new InvalidOperationException($"{handlerName} belongs to no module with messaging.");
+            var unitOfWork = inbox.UnitOfWork;
 
             try
             {
-                // At the level use cases run at, so the use case the handler runs can join it.
-                using var scope = UseCaseTransaction.Begin(TransactionalAttribute.DefaultIsolationLevel);
-
-                if (!await inbox.HasHandledAsync(messageId, handlerName, cancellationToken))
+                await unitOfWork.BeginTransactionAsync(cancellationToken);
+                try
                 {
-                    await handle(handler, integrationEvent, cancellationToken);
-                    await inbox.MarkHandledAsync(messageId, handlerName, timeProvider.GetUtcNow(), cancellationToken);
-                }
+                    if (!await inbox.HasHandledAsync(messageId, handlerName, cancellationToken))
+                    {
+                        await handle(scope.ServiceProvider.GetRequiredService(handlerType), integrationEvent, cancellationToken);
+                        await inbox.MarkHandledAsync(messageId, handlerName, timeProvider.GetUtcNow(), cancellationToken);
+                    }
 
-                scope.Complete();
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                    await unitOfWork.CommitAsync(cancellationToken);
+                }
+                catch
+                {
+                    await unitOfWork.RollbackAsync();
+                    throw;
+                }
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -65,6 +75,17 @@ public sealed partial class IntegrationEventDispatcher(
         {
             throw new AggregateException($"{failures.Count} handler(s) of {eventType.Name} {messageId} failed.", failures);
         }
+    }
+
+    private IReadOnlyList<Type> SubscribersOf(Type eventType)
+    {
+        return _subscribers.GetOrAdd(eventType, type =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            return scope.ServiceProvider.GetServices(typeof(IIntegrationEventHandler<>).MakeGenericType(type))
+                .Select(handler => handler!.GetType())
+                .ToList();
+        });
     }
 
     private static Task HandleAsync<TEvent>(object handler, IIntegrationEvent integrationEvent, CancellationToken cancellationToken)

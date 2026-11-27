@@ -1,5 +1,4 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Application.Caching;
@@ -12,13 +11,14 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the file is missing or not a PNG or JPEG, and
 /// <see cref="NotFoundException"/> when there is no such image.
 /// </summary>
-public sealed record ReplaceCarImageCommand(int Id, FileUpload? File);
+public sealed record ReplaceCarImageCommand(int Id, FileUpload? File) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class ReplaceCarImageCommandHandler(ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<ReplaceCarImageCommand>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
-    [Transactional]
     public async Task HandleAsync(ReplaceCarImageCommand command, CancellationToken cancellationToken = default)
     {
         if (command.File is not { } file || !await ImageFileValidator.IsSupportedImageAsync(file, cancellationToken))

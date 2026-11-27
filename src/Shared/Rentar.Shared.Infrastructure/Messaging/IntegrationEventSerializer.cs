@@ -1,4 +1,5 @@
 using Rentar.Shared.Kernel.Events;
+using System.Reflection;
 using System.Text.Json;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
@@ -11,10 +12,10 @@ public sealed class IntegrationEventSerializer
 {
     private readonly Dictionary<string, Type> _eventTypes;
 
-    public IntegrationEventSerializer(IEnumerable<IModuleMessageStore> stores)
+    public IntegrationEventSerializer(IEnumerable<MessagingModule> modules)
     {
-        _eventTypes = stores
-            .SelectMany(store => store.ContractsAssembly.GetTypes())
+        _eventTypes = modules
+            .SelectMany(module => module.ContractsAssembly.GetTypes())
             .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IIntegrationEvent).IsAssignableFrom(type))
             .ToDictionary(type => type.FullName!, StringComparer.Ordinal);
     }
@@ -40,3 +41,9 @@ public sealed class IntegrationEventSerializer
         return (IIntegrationEvent)JsonSerializer.Deserialize(content, eventType)!;
     }
 }
+
+/// <summary>
+/// A module with messaging: its Contracts declare the events it publishes, and its Application the handlers that react
+/// to other modules' events. Registered once per module, for what needs to know them without a scope.
+/// </summary>
+public sealed record MessagingModule(Assembly ContractsAssembly, Assembly ApplicationAssembly);

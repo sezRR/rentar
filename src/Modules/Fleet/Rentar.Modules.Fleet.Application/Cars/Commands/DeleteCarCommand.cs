@@ -1,6 +1,5 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Contracts;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Application.Caching;
@@ -11,13 +10,14 @@ namespace Rentar.Modules.Fleet.Application.Cars.Commands;
 /// Deletes the car together with its images and their files, all or nothing; throws <see cref="ConflictException"/>
 /// while a rental is of it.
 /// </summary>
-public sealed record DeleteCarCommand(int Id);
+public sealed record DeleteCarCommand(int Id) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class DeleteCarCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, IRentalsModuleApi rentalsModule)
     : ICommandHandler<DeleteCarCommand>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
-    [Transactional]
     public async Task HandleAsync(DeleteCarCommand command, CancellationToken cancellationToken = default)
     {
         // Rentals live in another module, so no foreign key keeps their car in place; that module is asked instead.

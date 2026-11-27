@@ -8,7 +8,7 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 
 internal sealed class RentalsDevelopmentDataSeeder(
-    IDbContextFactory<RentalsDbContext> contextFactory,
+    RentalsDbContext database,
     IQueryHandler<GetRentalSnapshotQuery, RentalSnapshotResponse> getSnapshot,
     TimeProvider timeProvider) : IDevelopmentDataSeeder
 {
@@ -16,7 +16,6 @@ internal sealed class RentalsDevelopmentDataSeeder(
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         var today = timeProvider.GetLocalNow().Date;
         foreach (var (customerKey, carKey, offset) in new[]
         {

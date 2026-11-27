@@ -3,8 +3,8 @@ using Rentar.Modules.Fleet.Application.CarImages;
 namespace Rentar.Modules.Fleet.Application.Common.Interfaces;
 
 /// <summary>
-/// Where car image files live. Inside an ambient transaction the files follow the database: a deleted file
-/// is only removed once the transaction commits, and a saved file is removed again if it rolls back.
+/// Where car image files live. Inside a transaction, which every command runs in, the files follow the database: a
+/// deleted file is only removed once the transaction commits, and a saved file is removed again if it rolls back.
 /// </summary>
 public interface IImageStorage
 {

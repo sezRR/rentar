@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Companies.Application;
@@ -24,19 +23,16 @@ public sealed class CompaniesModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<CompaniesDbContext>(CompaniesDbContext.Schema);
+        services.AddModuleDbContext<CompaniesDbContext>(CompaniesDbContext.Schema, typeof(CompaniesModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, CompaniesDevelopmentDataSeeder>();
         services.AddModuleMessaging<CompaniesDbContext>(typeof(ICompaniesModuleApi).Assembly, typeof(CompaniesModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<CompanyRepository>().As<ICompanyRepository>().SingleInstance();
-        builder.RegisterType<EmployeeRepository>().As<IEmployeeRepository>().SingleInstance();
-        builder.RegisterType<RoleRepository>().As<IRoleRepository>().SingleInstance();
-        builder.RegisterType<CompaniesModuleApi>().As<ICompaniesModuleApi>().SingleInstance();
+        services.AddScoped<ICompanyRepository, CompanyRepository>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<ICompaniesModuleApi, CompaniesModuleApi>();
 
-        builder.RegisterUseCases(typeof(GetCompaniesByUserQuery).Assembly);
+        services.AddUseCases(typeof(GetCompaniesByUserQuery).Assembly);
     }
 }

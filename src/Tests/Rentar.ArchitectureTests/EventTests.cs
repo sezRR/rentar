@@ -1,6 +1,6 @@
-using Autofac.Core;
-using Rentar.Shared.Application.Transactions;
+using Microsoft.Extensions.DependencyInjection;
 using Rentar.Shared.Application.Events;
+using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Kernel.Events;
 using Xunit;
@@ -88,17 +88,18 @@ public class EventTests
         Assert.Empty(problems);
     }
 
+    /// <summary>The dispatcher finds an event's handlers as the event's handler interface, and resolves each by its own type.</summary>
     [Fact]
     public void EveryEventHandler_IsRegisteredByItsModule()
     {
-        var registry = UseCaseTests.ModuleContainer.Value.ComponentRegistry;
+        using var scope = UseCaseTests.ModuleProvider.Value.CreateScope();
 
         var missing = UseCaseTests.ApplicationLayers()
             .SelectMany(EventHandlersIn)
             .SelectMany(handler => HandledEventsOf(handler).Select(handled => (Handler: handler, Event: handled)))
-            .Where(pair => !registry
-                .RegistrationsFor(new TypedService(typeof(IIntegrationEventHandler<>).MakeGenericType(pair.Event)))
-                .Any(registration => registration.Activator.LimitType == pair.Handler))
+            .Where(pair => !UseCaseTests.IsRegistered(pair.Handler)
+                || !scope.ServiceProvider.GetServices(typeof(IIntegrationEventHandler<>).MakeGenericType(pair.Event))
+                    .Any(handler => handler!.GetType() == pair.Handler))
             .Select(pair => pair.Handler.FullName);
 
         Assert.Empty(missing);
@@ -106,20 +107,20 @@ public class EventTests
 
     /// <summary>
     /// Outside a transaction the outbox write would not commit or roll back with the use case's own, so whatever
-    /// publishes is a use case handler with <see cref="TransactionalAttribute"/>. The publisher checks it at runtime too.
+    /// publishes is a command handler, which runs in its module's transaction. The publisher checks it at runtime too.
     /// </summary>
     [Theory]
     [MemberData(nameof(UseCaseTests.ApplicationAssemblies), MemberType = typeof(UseCaseTests))]
-    public void EveryPublisher_IsAUseCaseHandler_ThatRunsInATransaction(string assemblyName)
+    public void EveryPublisher_IsACommandHandler(string assemblyName)
     {
         var publishers = RentarAssembly.Parse(assemblyName).Load().GetTypes()
             .Where(type => type.GetConstructors()
                 .Any(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(IEventPublisher))));
 
         var problems = publishers
-            .Where(publisher => !UseCaseRegistrationExtensions.HandledInterfacesOf(publisher).Any()
-                || publisher.GetMethod("HandleAsync")?.IsDefined(typeof(TransactionalAttribute), inherit: false) != true)
-            .Select(publisher => $"{publisher.Name} publishes events, so it should be a use case handler whose HandleAsync has [Transactional]");
+            .Where(publisher => !UseCaseRegistrationExtensions.HandledInterfacesOf(publisher)
+                .Any(handled => handled.GetGenericTypeDefinition() != typeof(IQueryHandler<,>)))
+            .Select(publisher => $"{publisher.Name} publishes events, so it should be a command handler, which runs in a transaction");
 
         Assert.Empty(problems);
     }

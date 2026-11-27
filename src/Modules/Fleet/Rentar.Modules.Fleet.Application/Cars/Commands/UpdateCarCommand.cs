@@ -15,7 +15,10 @@ public sealed record UpdateCarCommand(
     int ModelYear,
     decimal DailyPrice,
     string Description,
-    int MinimumFindeksRating);
+    int MinimumFindeksRating) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class UpdateCarCommandValidator : UseCaseValidator<UpdateCarCommand>
 {
@@ -29,7 +32,6 @@ public sealed class UpdateCarCommandValidator : UseCaseValidator<UpdateCarComman
 
 public sealed class UpdateCarCommandHandler(ICarRepository carRepository, IBrandRepository brandRepository, IColorRepository colorRepository) : ICommandHandler<UpdateCarCommand>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
     public async Task HandleAsync(UpdateCarCommand command, CancellationToken cancellationToken = default)
     {
         await CarReferences.EnsureExistAsync(brandRepository, colorRepository, command.BrandId, command.ColorId, cancellationToken);

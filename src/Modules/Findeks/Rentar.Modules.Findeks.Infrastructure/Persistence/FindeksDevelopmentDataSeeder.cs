@@ -4,13 +4,12 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 
 namespace Rentar.Modules.Findeks.Infrastructure.Persistence;
 
-internal sealed class FindeksDevelopmentDataSeeder(IDbContextFactory<FindeksDbContext> contextFactory) : IDevelopmentDataSeeder
+internal sealed class FindeksDevelopmentDataSeeder(FindeksDbContext database) : IDevelopmentDataSeeder
 {
     public int Order => 50;
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         foreach (var (key, rating) in new[] { ("customers.member", 1500), ("customers.renter", 1350) })
         {
             var customerId = context.GetId(key);

@@ -1,10 +1,11 @@
+using Rentar.Shared.Application.Data;
 using System.Reflection;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// The outbox and inbox of one module, in its own schema. Every operation opens its own context, so inside an ambient
-/// transaction it shares the transaction (and, for the same module, the connection) with the module's repositories.
+/// The outbox and inbox of one module, in its own schema. It works on the module's context for the current scope, so
+/// its writes run in the transaction of the module's <see cref="UnitOfWork"/>, together with the repositories' writes.
 /// </summary>
 public interface IModuleMessageStore
 {
@@ -16,6 +17,9 @@ public interface IModuleMessageStore
 
     /// <summary>The module's Application: the event handlers declared there record what they handled in this inbox.</summary>
     Assembly ApplicationAssembly { get; }
+
+    /// <summary>The module's unit of work, whose transaction the outbox and inbox writes run in.</summary>
+    IUnitOfWork UnitOfWork { get; }
 
     Task AddToOutboxAsync(OutboxMessage message, CancellationToken cancellationToken = default);
 

@@ -1,7 +1,6 @@
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Contracts.Events;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
@@ -22,7 +21,6 @@ public sealed record DeactivateUserCommand(int Id);
 public sealed class DeactivateUserCommandHandler(IUserRepository userRepository, ICompaniesModuleApi companiesModule, IEventPublisher eventPublisher)
     : ICommandHandler<DeactivateUserCommand>
 {
-    [Transactional]
     public async Task HandleAsync(DeactivateUserCommand command, CancellationToken cancellationToken = default)
     {
         var user = await userRepository.GetAsync(u => u.Id == command.Id, cancellationToken)

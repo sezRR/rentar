@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -9,11 +10,12 @@ namespace Rentar.Shared.Infrastructure.Messaging;
 /// <see cref="OutboxOptions.MaxAttempts"/> stays in the outbox with its error, for someone to look at.
 /// </summary>
 /// <remarks>
-/// Messages of one module go out in the order they were published, but a failed message does not hold back the ones
+/// Each pass works in a scope of its own, over each module's context for that scope. Messages of one module go out in
+/// the order they were published, but a failed message does not hold back the ones
 /// after it. Should two processes deliver the same message, the subscribers' inboxes keep it from being handled twice.
 /// </remarks>
 public sealed partial class OutboxProcessor(
-    IEnumerable<IModuleMessageStore> stores,
+    IServiceScopeFactory scopeFactory,
     IntegrationEventSerializer serializer,
     IEventBus eventBus,
     IOptions<OutboxOptions> options,
@@ -22,15 +24,14 @@ public sealed partial class OutboxProcessor(
 {
     private const int MaxErrorLength = 4000;
 
-    private readonly IReadOnlyList<IModuleMessageStore> _stores = stores.ToList();
-
     /// <summary>One pass over every outbox; answers how many messages it published.</summary>
     public async Task<int> ProcessAsync(CancellationToken cancellationToken = default)
     {
         var settings = options.Value;
         var published = 0;
 
-        foreach (var store in _stores)
+        await using var scope = scopeFactory.CreateAsyncScope();
+        foreach (var store in scope.ServiceProvider.GetServices<IModuleMessageStore>())
         {
             var due = await store.GetDueAsync(timeProvider.GetUtcNow(), settings.BatchSize, settings.MaxAttempts, cancellationToken);
 

@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Fleet.Application;
@@ -24,23 +23,20 @@ public sealed class FleetModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<FleetDbContext>(FleetDbContext.Schema);
+        services.AddModuleDbContext<FleetDbContext>(FleetDbContext.Schema, typeof(FleetModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, FleetDevelopmentDataSeeder>();
         services.AddModuleMessaging<FleetDbContext>(typeof(IFleetModuleApi).Assembly, typeof(FleetModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
 
         services.AddOptions<ImageStorageOptions>().BindConfiguration(ImageStorageOptions.SectionName);
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<BrandRepository>().As<IBrandRepository>().SingleInstance();
-        builder.RegisterType<ColorRepository>().As<IColorRepository>().SingleInstance();
-        builder.RegisterType<CarRepository>().As<ICarRepository>().SingleInstance();
-        builder.RegisterType<CarImageRepository>().As<ICarImageRepository>().SingleInstance();
-        builder.RegisterType<LocalImageStorage>().As<IImageStorage>().SingleInstance();
-        builder.RegisterType<FleetModuleApi>().As<IFleetModuleApi>().SingleInstance();
+        services.AddScoped<IBrandRepository, BrandRepository>();
+        services.AddScoped<IColorRepository, ColorRepository>();
+        services.AddScoped<ICarRepository, CarRepository>();
+        services.AddScoped<ICarImageRepository, CarImageRepository>();
+        services.AddScoped<IImageStorage, LocalImageStorage>();
+        services.AddScoped<IFleetModuleApi, FleetModuleApi>();
 
-        builder.RegisterUseCases(typeof(GetBrandsQuery).Assembly);
+        services.AddUseCases(typeof(GetBrandsQuery).Assembly);
     }
 }

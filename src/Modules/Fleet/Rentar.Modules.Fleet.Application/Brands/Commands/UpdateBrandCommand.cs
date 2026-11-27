@@ -7,7 +7,10 @@ using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.Brands.Commands;
 
-public sealed record UpdateBrandCommand(int Id, string BrandName);
+public sealed record UpdateBrandCommand(int Id, string BrandName) : IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
 
 public sealed class UpdateBrandCommandValidator : UseCaseValidator<UpdateBrandCommand>
 {
@@ -19,7 +22,6 @@ public sealed class UpdateBrandCommandValidator : UseCaseValidator<UpdateBrandCo
 
 public sealed class UpdateBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<UpdateBrandCommand>
 {
-    [InvalidatesCache(CarQueryCache.Tag)]
     public Task HandleAsync(UpdateBrandCommand command, CancellationToken cancellationToken = default)
     {
         return brandRepository.UpdateAsync(new Brand(command.BrandName) { Id = command.Id }, cancellationToken);

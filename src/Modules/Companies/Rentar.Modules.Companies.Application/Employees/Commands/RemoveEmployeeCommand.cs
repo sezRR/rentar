@@ -1,7 +1,6 @@
 using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Companies.Contracts.Events;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
@@ -22,7 +21,6 @@ public sealed record RemoveEmployeeCommand(int ActorUserId, int CompanyId, int E
 
 public sealed class RemoveEmployeeCommandHandler(IEmployeeRepository employeeRepository, IEventPublisher eventPublisher) : ICommandHandler<RemoveEmployeeCommand>
 {
-    [Transactional]
     public async Task HandleAsync(RemoveEmployeeCommand command, CancellationToken cancellationToken = default)
     {
         // Removals from the company take turns, so two owners leaving at once can not both see the other stay.

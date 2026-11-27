@@ -1,6 +1,4 @@
 using Asp.Versioning;
-using Autofac;
-using Autofac.Extensions.DependencyInjection;
 using Rentar.Api.Observability;
 using Rentar.Api.OpenApi;
 using Rentar.Modules.Companies.Infrastructure;
@@ -46,18 +44,15 @@ foreach (var module in modules)
     module.AddServices(builder.Services, builder.Configuration);
 }
 
-builder.Host
-    .UseServiceProviderFactory(new AutofacServiceProviderFactory())
-    .ConfigureContainer<ContainerBuilder>(container =>
-    {
-        // Once for all modules: it wraps every handler in the container.
-        container.RegisterUseCasePipeline();
+// Once for all modules, after they are added: it wraps every handler registered by then.
+builder.Services.AddUseCasePipeline();
 
-        foreach (var module in modules)
-        {
-            module.ConfigureContainer(container);
-        }
-    });
+// Every environment: a singleton that captures a scoped service (a module context, a repository) fails at startup.
+builder.Host.UseDefaultServiceProvider(options =>
+{
+    options.ValidateScopes = true;
+    options.ValidateOnBuild = true;
+});
 
 builder.Services.AddAuthorization();
 

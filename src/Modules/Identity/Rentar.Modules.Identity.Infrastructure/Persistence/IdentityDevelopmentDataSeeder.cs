@@ -7,14 +7,13 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 
 internal sealed class IdentityDevelopmentDataSeeder(
-    IDbContextFactory<IdentityDbContext> contextFactory,
+    IdentityDbContext database,
     ICommandHandler<RegisterUserCommand, User> registerUser) : IDevelopmentDataSeeder
 {
     public int Order => 10;
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         foreach (var (key, firstName, email) in new[]
         {
             ("identity.owner", "Owner", "owner@rentar.local"),

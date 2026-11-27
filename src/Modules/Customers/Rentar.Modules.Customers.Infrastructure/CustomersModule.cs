@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Customers.Application;
@@ -23,17 +22,14 @@ public sealed class CustomersModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<CustomersDbContext>(CustomersDbContext.Schema);
+        services.AddModuleDbContext<CustomersDbContext>(CustomersDbContext.Schema, typeof(CustomersModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, CustomersDevelopmentDataSeeder>();
         services.AddModuleMessaging<CustomersDbContext>(typeof(ICustomersModuleApi).Assembly, typeof(CustomersModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<CustomerRepository>().As<ICustomerRepository>().SingleInstance();
-        builder.RegisterType<CustomersModuleApi>().As<ICustomersModuleApi>().SingleInstance();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICustomersModuleApi, CustomersModuleApi>();
 
-        builder.RegisterUseCases(typeof(GetCustomersQuery).Assembly);
+        services.AddUseCases(typeof(GetCustomersQuery).Assembly);
     }
 }

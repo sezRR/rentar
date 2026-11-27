@@ -5,14 +5,13 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Persistence;
 
-internal sealed class FleetDevelopmentDataSeeder(IDbContextFactory<FleetDbContext> contextFactory, TimeProvider timeProvider)
+internal sealed class FleetDevelopmentDataSeeder(FleetDbContext database, TimeProvider timeProvider)
     : IDevelopmentDataSeeder
 {
     public int Order => 20;
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         foreach (var (key, brandName, colorName, description, year, price, rating) in new[]
         {
             ("fleet.corolla", "Toyota", "White", "Corolla 1.8 Hybrid", 2024, 1500m, 900),

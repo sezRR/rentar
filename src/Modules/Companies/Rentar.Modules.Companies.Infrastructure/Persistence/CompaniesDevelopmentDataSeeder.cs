@@ -9,7 +9,7 @@ using Rentar.Shared.Infrastructure.Persistence.Seeding;
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
 internal sealed class CompaniesDevelopmentDataSeeder(
-    IDbContextFactory<CompaniesDbContext> contextFactory,
+    CompaniesDbContext database,
     ICommandHandler<RegisterCompanyCommand, Company> registerCompany,
     ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse> addEmployee) : IDevelopmentDataSeeder
 {
@@ -17,7 +17,6 @@ internal sealed class CompaniesDevelopmentDataSeeder(
 
     public async Task SeedAsync(DevelopmentSeedContext context, CancellationToken cancellationToken = default)
     {
-        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         var ownerId = context.GetId("identity.owner");
         var memberId = context.GetId("identity.member");
         var company = await database.Companies.FirstOrDefaultAsync(

@@ -173,7 +173,8 @@ public abstract class V2TestBase(RentarApiFactory factory) : IntegrationTestBase
 
     protected string UploadedFile(string fileName)
     {
-        var storage = (LocalImageStorage)Factory.Services.GetRequiredService<IImageStorage>();
+        using var scope = Factory.Services.CreateScope();
+        var storage = (LocalImageStorage)scope.ServiceProvider.GetRequiredService<IImageStorage>();
         return Path.Combine(storage.UploadsPath, fileName);
     }
 

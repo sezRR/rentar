@@ -6,7 +6,7 @@ using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 
-public class UserRepository(IDbContextFactory<IdentityDbContext> contextFactory) : EfEntityRepositoryBase<User, IdentityDbContext>(contextFactory), IUserRepository
+public class UserRepository(IdentityDbContext context) : EfEntityRepositoryBase<User, IdentityDbContext>(context), IUserRepository
 {
     protected override string? ConflictMessageFor(string index)
     {
@@ -15,10 +15,8 @@ public class UserRepository(IDbContextFactory<IdentityDbContext> contextFactory)
 
     public async Task<List<OperationClaim>> GetClaimsAsync(User user, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-
         // The skip navigation reads through the UserOperationClaims join table.
-        return await context.Users
+        return await Context.Users
             .Where(u => u.Id == user.Id)
             .SelectMany(u => u.OperationClaims)
             .ToListAsync(cancellationToken);
@@ -26,10 +24,8 @@ public class UserRepository(IDbContextFactory<IdentityDbContext> contextFactory)
 
     public async Task ReplacePasswordHashAsync(User rehashed, byte[] previousHash, CancellationToken cancellationToken = default)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-
         // Only the password columns: a whole-entity update could write back details changed since the user was read.
-        await context.Users
+        await Context.Users
             .Where(u => u.Id == rehashed.Id && u.PasswordHash == previousHash)
             .ExecuteUpdateAsync(
                 setters => setters

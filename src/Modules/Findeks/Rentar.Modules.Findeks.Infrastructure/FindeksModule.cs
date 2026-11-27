@@ -1,4 +1,3 @@
-using Autofac;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rentar.Modules.Findeks.Application;
@@ -23,17 +22,14 @@ public sealed class FindeksModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleDbContext<FindeksDbContext>(FindeksDbContext.Schema);
+        services.AddModuleDbContext<FindeksDbContext>(FindeksDbContext.Schema, typeof(FindeksModuleApi).Assembly);
         services.AddTransient<IDevelopmentDataSeeder, FindeksDevelopmentDataSeeder>();
         services.AddModuleMessaging<FindeksDbContext>(typeof(IFindeksModuleApi).Assembly, typeof(FindeksModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
-    }
 
-    public void ConfigureContainer(ContainerBuilder builder)
-    {
-        builder.RegisterType<CustomerScoreRepository>().As<ICustomerScoreRepository>().SingleInstance();
-        builder.RegisterType<FindeksModuleApi>().As<IFindeksModuleApi>().SingleInstance();
+        services.AddScoped<ICustomerScoreRepository, CustomerScoreRepository>();
+        services.AddScoped<IFindeksModuleApi, FindeksModuleApi>();
 
-        builder.RegisterUseCases(typeof(CalculateFindeksRatingQuery).Assembly);
+        services.AddUseCases(typeof(CalculateFindeksRatingQuery).Assembly);
     }
 }

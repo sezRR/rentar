@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 
@@ -27,14 +26,15 @@ public static class AdvisoryLocks
     extension(DatabaseFacade database)
     {
         /// <summary>
-        /// Waits for the lock on <paramref name="key"/> in <paramref name="lockClass"/>, and holds it until the ambient
+        /// Waits for the lock on <paramref name="key"/> in <paramref name="lockClass"/>, and holds it until the context's
         /// transaction ends. Throws outside a transaction, where the lock would be released at once.
         /// </summary>
         public async Task LockAsync(int lockClass, int key, CancellationToken cancellationToken = default)
         {
-            if (Transaction.Current is null)
+            if (database.CurrentTransaction is null)
             {
-                throw new InvalidOperationException("An advisory lock only holds inside a transaction; give the use case's handler [Transactional].");
+                throw new InvalidOperationException(
+                    "An advisory lock only holds inside a transaction; take it from a command handler, which runs in one.");
             }
 
             await database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockClass}, {key})", cancellationToken);

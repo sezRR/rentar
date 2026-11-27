@@ -1,11 +1,9 @@
-using Autofac;
 using FluentValidation;
-using Rentar.Shared.Application.Caching;
+using Microsoft.Extensions.DependencyInjection;
+using Rentar.Shared.Application.Behaviors;
 using Rentar.Shared.Application.Events;
-using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
-using Rentar.Shared.Infrastructure.UseCases;
 using System.Reflection;
 
 namespace Rentar.Shared.Infrastructure.Modules;
@@ -19,57 +17,66 @@ public static class UseCaseRegistrationExtensions
         typeof(IQueryHandler<,>)
     ];
 
-    extension(ContainerBuilder builder)
+    extension(IServiceCollection services)
     {
         /// <summary>
         /// Registers every use case handler in a module's Application assembly, the assembly's validators, which
-        /// <see cref="RegisterUseCasePipeline"/> runs before the handler, and its integration event handlers, the
-        /// module's reactions to other modules' events.
+        /// <see cref="AddUseCasePipeline"/> runs before the handler, and its integration event handlers, the module's
+        /// reactions to other modules' events.
         /// </summary>
-        public void RegisterUseCases(Assembly applicationAssembly)
+        /// <remarks>
+        /// Handlers live as long as the scope they run in, like the repositories and the module context they use.
+        /// Validators hold no state and are shared. Event handlers are also registered as themselves, so the dispatcher
+        /// can resolve each one in a scope of its own.
+        /// </remarks>
+        public IServiceCollection AddUseCases(Assembly applicationAssembly)
         {
-            builder.RegisterAssemblyTypes(applicationAssembly)
-                .Where(type => HandledInterfacesOf(type).Any())
-                .As(HandledInterfacesOf)
-                .SingleInstance();
-
-            builder.RegisterAssemblyTypes(applicationAssembly)
-                .AsClosedTypesOf(typeof(IValidator<>))
-                .SingleInstance();
-
-            // Event handlers only adapt an event to one of the module's use cases, whose own decorators run as usual.
-            builder.RegisterAssemblyTypes(applicationAssembly)
-                .AsClosedTypesOf(typeof(IIntegrationEventHandler<>))
-                .SingleInstance();
+            return services.Scan(scan => scan.FromAssemblies(applicationAssembly)
+                .AddClasses(classes => classes.Where(type => HandledInterfacesOf(type).Any()), publicOnly: false)
+                    .As(HandledInterfacesOf)
+                    .WithScopedLifetime()
+                .AddClasses(classes => classes.AssignableTo(typeof(IValidator<>)), publicOnly: false)
+                    .As(ValidatedInterfacesOf)
+                    .WithSingletonLifetime()
+                .AddClasses(classes => classes.AssignableTo(typeof(IIntegrationEventHandler<>)), publicOnly: false)
+                    .AsSelfWithInterfaces(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>))
+                    .WithScopedLifetime());
         }
 
         /// <summary>
-        /// Wraps every handler in what the attributes on its <c>HandleAsync</c> ask for, and in its use case's
-        /// validation. Call it once for the whole container: each call adds one more set of wrappers around every
-        /// handler of every module. Also registers the validator every paged query shares; Autofac only offers it for
-        /// queries that satisfy its <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
+        /// Wraps every handler in the behaviors its use case asks for. Call it once, after every module has added its
+        /// use cases: it wraps what is registered by then, and each call adds one more set of wrappers. Also registers
+        /// the validator every paged query shares; it only applies to queries that satisfy its
+        /// <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
         /// </summary>
         /// <remarks>
-        /// Decorators wrap in the order they are registered, the first one closest to the handler. From the outside
-        /// in: validation, so invalid input never opens a transaction, reads the cache or clears it; then the cache;
-        /// then the transaction, so a cache is cleared only once the change it tells about has committed.
+        /// <para>
+        /// Each call to <c>Decorate</c> wraps what is there, so the last one registered ends up outermost. From the
+        /// outside in: validation, so invalid input never opens a transaction, reads the cache or clears it; then the
+        /// cache; then the transaction, so a cache is cleared only once the change it tells about has committed.
+        /// </para>
+        /// <para>
+        /// The cache behaviors are constrained to <see cref="Rentar.Shared.Application.Caching.ICachedQuery"/> and
+        /// <see cref="Rentar.Shared.Application.Caching.IInvalidatesCache"/>; Scrutor leaves out every handler whose use
+        /// case does not satisfy the constraint.
+        /// </para>
         /// </remarks>
-        public void RegisterUseCasePipeline()
+        public IServiceCollection AddUseCasePipeline()
         {
-            builder.RegisterGenericDecorator(typeof(TransactionalCommandHandler<>), typeof(ICommandHandler<>), HandlerAttributes.Has<TransactionalAttribute>);
-            builder.RegisterGenericDecorator(typeof(TransactionalCommandHandler<,>), typeof(ICommandHandler<,>), HandlerAttributes.Has<TransactionalAttribute>);
+            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandTransactionBehavior<>));
+            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandTransactionBehavior<,>));
 
-            builder.RegisterGenericDecorator(typeof(CacheInvalidatingCommandHandler<>), typeof(ICommandHandler<>), HandlerAttributes.Has<InvalidatesCacheAttribute>);
-            builder.RegisterGenericDecorator(typeof(CacheInvalidatingCommandHandler<,>), typeof(ICommandHandler<,>), HandlerAttributes.Has<InvalidatesCacheAttribute>);
-            builder.RegisterGenericDecorator(typeof(CachingQueryHandler<,>), typeof(IQueryHandler<,>), HandlerAttributes.Has<CachedAttribute>);
+            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandCacheInvalidationBehavior<>));
+            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandCacheInvalidationBehavior<,>));
+            services.TryDecorate(typeof(IQueryHandler<,>), typeof(QueryCachingBehavior<,>));
 
-            builder.RegisterGenericDecorator(typeof(ValidatingCommandHandler<>), typeof(ICommandHandler<>));
-            builder.RegisterGenericDecorator(typeof(ValidatingCommandHandler<,>), typeof(ICommandHandler<,>));
-            builder.RegisterGenericDecorator(typeof(ValidatingQueryHandler<,>), typeof(IQueryHandler<,>));
+            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandValidationBehavior<>));
+            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandValidationBehavior<,>));
+            services.TryDecorate(typeof(IQueryHandler<,>), typeof(QueryValidationBehavior<,>));
 
-            builder.RegisterGeneric(typeof(PagedQueryValidator<>))
-                .As(typeof(IValidator<>))
-                .SingleInstance();
+            services.AddSingleton(typeof(IValidator<>), typeof(PagedQueryValidator<>));
+
+            return services;
         }
     }
 
@@ -80,5 +87,15 @@ public static class UseCaseRegistrationExtensions
     {
         return type.GetInterfaces()
             .Where(i => i.IsGenericType && HandlerInterfaces.Contains(i.GetGenericTypeDefinition()));
+    }
+
+    /// <summary>
+    /// The <c>IValidator&lt;T&gt;</c> a validator implements, leaving out the non-generic <c>IValidator</c> and the
+    /// <c>IEnumerable&lt;IValidationRule&gt;</c> that <c>AbstractValidator</c> also implements.
+    /// </summary>
+    private static IEnumerable<Type> ValidatedInterfacesOf(Type type)
+    {
+        return type.GetInterfaces()
+            .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IValidator<>));
     }
 }
