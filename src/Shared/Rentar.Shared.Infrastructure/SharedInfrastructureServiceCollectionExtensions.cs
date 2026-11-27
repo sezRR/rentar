@@ -1,7 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rentar.Shared.Application.Caching;
 using Rentar.Shared.Application.Security;
-using Rentar.Shared.Infrastructure.Caching;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Security;
 using System;
@@ -13,13 +11,13 @@ public static class SharedInfrastructureServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Services the shared aspects resolve, the clock modules read the time from, and the messaging modules publish
-        /// and receive integration events through.
+        /// The cache cached queries answer from, the current user, the clock modules read the time from, and the
+        /// messaging modules publish and receive integration events through.
         /// </summary>
         public IServiceCollection AddSharedInfrastructure()
         {
-            services.AddMemoryCache();
-            services.AddSingleton<ICacheManager, MemoryCacheManager>();
+            // In memory only (no distributed L2 is registered), so each host instance caches on its own.
+            services.AddHybridCache();
             services.AddHttpContextAccessor();
             services.AddSingleton<ICurrentUser, HttpCurrentUser>();
             services.AddSingleton(TimeProvider.System);

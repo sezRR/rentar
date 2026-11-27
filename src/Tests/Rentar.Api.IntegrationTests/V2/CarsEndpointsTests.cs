@@ -1,3 +1,4 @@
+using Npgsql;
 using Rentar.Modules.Fleet.Application;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
@@ -75,6 +76,27 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         await CreateCarAsync(brand.Id, color.Id, "Corolla 1.8");
 
         Assert.Equal(["Corolla 1.6", "Corolla 1.8"], await DescriptionsAsync($"/api/v2/cars?brandId={brand.Id}"));
+    }
+
+    [Fact]
+    public async Task GetAll_ByBrand_IsAnsweredFromTheCache_UntilAChangeTheListShows()
+    {
+        var car = await CreateCarAsync();
+        Assert.Equal(["Corolla 1.6"], await DescriptionsAsync($"/api/v2/cars?brandId={car.BrandId}"));
+
+        // Behind the API's back, so nothing clears the cache.
+        await using (var connection = new NpgsqlConnection(Factory.ConnectionString))
+        {
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = new NpgsqlCommand("""UPDATE fleet."Cars" SET "Description" = 'Changed in the database'""", connection);
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["Corolla 1.6"], await DescriptionsAsync($"/api/v2/cars?brandId={car.BrandId}"));
+        Assert.Equal(["Changed in the database"], await DescriptionsAsync($"/api/v2/cars?colorId={car.ColorId}"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/colors/{car.ColorId}", new ColorRequest("Crimson"))).StatusCode);
+        Assert.Equal(["Changed in the database"], await DescriptionsAsync($"/api/v2/cars?brandId={car.BrandId}"));
     }
 
     [Fact]

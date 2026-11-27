@@ -3,7 +3,7 @@ using Rentar.Modules.Customers.Contracts.Events;
 using Rentar.Modules.Customers.Application.Common.Interfaces;
 using Rentar.Modules.Customers.Domain;
 using Rentar.Modules.Identity.Contracts;
-using Rentar.Shared.Application.Aspects.Transaction;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
@@ -32,7 +32,7 @@ public sealed class CreateCustomerCommandHandler(
     ICompaniesModuleApi companiesModule,
     IEventPublisher eventPublisher) : ICommandHandler<CreateCustomerCommand, Customer>
 {
-    [TransactionScopeAspect]
+    [Transactional]
     public async Task<Customer> HandleAsync(CreateCustomerCommand command, CancellationToken cancellationToken = default)
     {
         // The user and the company live in other modules, so no foreign key guards the references; those modules are

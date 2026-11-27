@@ -9,7 +9,6 @@ using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Infrastructure.Security;
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
-using Rentar.Shared.Application.IoC;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Persistence;
 using System;
@@ -279,10 +278,6 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         PaymentGateway.Reset();
         Settings.Reset();
 
-        // Every host Program builds takes over ServiceTool, through which aspect attributes resolve their services. A
-        // test that built a host of its own leaves it pointing at that disposed host, so point it back at this one.
-        ServiceTool.Initialize(Services);
-
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
 
@@ -290,7 +285,8 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await using var command = new NpgsqlCommand(truncate, connection);
         await command.ExecuteNonQueryAsync();
 
-        // The caching aspect keeps results in the singleton cache, which outlives a single test.
+        // HybridCache keeps cached answers in the singleton memory cache, which outlives a single test. Cleared rather
+        // than invalidated by tag: tag invalidation compares timestamps from the test clock, which tests move back.
         if (Services.GetService<IMemoryCache>() is MemoryCache cache)
         {
             cache.Clear();

@@ -4,7 +4,7 @@ using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using System.Threading;
 using System.Threading.Tasks;
-using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Shared.Application.Caching;
 using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.Brands.Commands;
@@ -21,7 +21,7 @@ public sealed class UpdateBrandCommandValidator : UseCaseValidator<UpdateBrandCo
 
 public sealed class UpdateBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<UpdateBrandCommand>
 {
-    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
+    [InvalidatesCache(CarQueryCache.Tag)]
     public Task HandleAsync(UpdateBrandCommand command, CancellationToken cancellationToken = default)
     {
         return brandRepository.UpdateAsync(new Brand(command.BrandName) { Id = command.Id }, cancellationToken);

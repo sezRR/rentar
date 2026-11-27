@@ -13,7 +13,7 @@ namespace Rentar.Shared.Application.Events;
 /// kept exactly when the use case's changes are. It is delivered to the subscribers once that transaction has
 /// committed, at least once and each in a transaction of its own: a reaction happens shortly after the use case, not
 /// during it, and a reaction that fails is retried without undoing the use case. An event can only be published
-/// inside a transaction, i.e. from a handler with <c>[TransactionScopeAspect]</c>.
+/// inside a transaction, i.e. from a handler with <c>[Transactional]</c>.
 /// </remarks>
 public interface IEventPublisher
 {

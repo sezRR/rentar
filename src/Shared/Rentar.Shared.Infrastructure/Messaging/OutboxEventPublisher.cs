@@ -29,7 +29,7 @@ internal sealed class OutboxEventPublisher(
         // Outside a transaction the event could be stored while the change it tells about is not, or the other way round.
         var transaction = Transaction.Current
             ?? throw new InvalidOperationException(
-                $"{typeof(TEvent).Name} was published outside a transaction; give the publishing handler [TransactionScopeAspect].");
+                $"{typeof(TEvent).Name} was published outside a transaction; give the publishing handler [Transactional].");
 
         var eventType = integrationEvent.GetType();
         var store = _stores.SingleOrDefault(s => s.ContractsAssembly == eventType.Assembly)

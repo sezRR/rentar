@@ -9,7 +9,7 @@ namespace Rentar.Shared.Application.Validation;
 /// Checks the page every <see cref="IPagedQuery"/> asks for, next to the query's own validator if it has one.
 /// Failures are named after the query string parameter the size is read from, <c>limit</c>.
 /// </summary>
-/// <remarks>Registered once for every module by <c>RegisterUseCaseValidation</c>.</remarks>
+/// <remarks>Registered once for every module by <c>RegisterUseCasePipeline</c>.</remarks>
 [UsedImplicitly]
 public sealed class PagedQueryValidator<TQuery> : UseCaseValidator<TQuery> where TQuery : IPagedQuery
 {

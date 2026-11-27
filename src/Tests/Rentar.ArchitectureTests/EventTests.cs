@@ -1,5 +1,5 @@
 using Autofac.Core;
-using Rentar.Shared.Application.Aspects.Transaction;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Kernel.Events;
@@ -109,7 +109,7 @@ public class EventTests
 
     /// <summary>
     /// Outside a transaction the outbox write would not commit or roll back with the use case's own, so whatever
-    /// publishes is a use case handler with <see cref="TransactionScopeAspect"/>. The publisher checks it at runtime too.
+    /// publishes is a use case handler with <see cref="TransactionalAttribute"/>. The publisher checks it at runtime too.
     /// </summary>
     [Theory]
     [MemberData(nameof(UseCaseTests.ApplicationAssemblies), MemberType = typeof(UseCaseTests))]
@@ -121,8 +121,8 @@ public class EventTests
 
         var problems = publishers
             .Where(publisher => !UseCaseRegistrationExtensions.HandledInterfacesOf(publisher).Any()
-                || publisher.GetMethod("HandleAsync")?.IsDefined(typeof(TransactionScopeAspect), inherit: true) != true)
-            .Select(publisher => $"{publisher.Name} publishes events, so it should be a use case handler whose HandleAsync has [TransactionScopeAspect]");
+                || publisher.GetMethod("HandleAsync")?.IsDefined(typeof(TransactionalAttribute), inherit: false) != true)
+            .Select(publisher => $"{publisher.Name} publishes events, so it should be a use case handler whose HandleAsync has [Transactional]");
 
         Assert.Empty(problems);
     }

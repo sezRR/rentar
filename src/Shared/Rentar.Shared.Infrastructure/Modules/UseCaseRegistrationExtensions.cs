@@ -1,11 +1,11 @@
 using Autofac;
-using Autofac.Extras.DynamicProxy;
-using Castle.DynamicProxy;
 using FluentValidation;
+using Rentar.Shared.Application.Caching;
 using Rentar.Shared.Application.Events;
-using Rentar.Shared.Application.Interceptors;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
+using Rentar.Shared.Infrastructure.UseCases;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,11 +15,6 @@ namespace Rentar.Shared.Infrastructure.Modules;
 
 public static class UseCaseRegistrationExtensions
 {
-    private static readonly ProxyGenerationOptions ProxyOptions = new()
-    {
-        Selector = new AspectInterceptorSelector()
-    };
-
     private static readonly Type[] HandlerInterfaces =
     [
         typeof(ICommandHandler<>),
@@ -30,37 +25,47 @@ public static class UseCaseRegistrationExtensions
     extension(ContainerBuilder builder)
     {
         /// <summary>
-        /// Registers every use case handler in a module's Application assembly behind an interface proxy, so the aspect
-        /// attributes on its <c>Handle</c> method (caching, transactions, ...) run around each call. Also registers the
-        /// assembly's validators, which <see cref="RegisterUseCaseValidation"/> runs before the handler, and its integration
-        /// event handlers, the module's reactions to other modules' events.
+        /// Registers every use case handler in a module's Application assembly, the assembly's validators, which
+        /// <see cref="RegisterUseCasePipeline"/> runs before the handler, and its integration event handlers, the
+        /// module's reactions to other modules' events.
         /// </summary>
         public void RegisterUseCases(Assembly applicationAssembly)
         {
             builder.RegisterAssemblyTypes(applicationAssembly)
                 .Where(type => HandledInterfacesOf(type).Any())
                 .As(HandledInterfacesOf)
-                .EnableInterfaceInterceptors(ProxyOptions)
                 .SingleInstance();
 
             builder.RegisterAssemblyTypes(applicationAssembly)
                 .AsClosedTypesOf(typeof(IValidator<>))
                 .SingleInstance();
 
-            // Event handlers only adapt an event to one of the module's use cases, whose own aspects run as usual.
+            // Event handlers only adapt an event to one of the module's use cases, whose own decorators run as usual.
             builder.RegisterAssemblyTypes(applicationAssembly)
                 .AsClosedTypesOf(typeof(IIntegrationEventHandler<>))
                 .SingleInstance();
         }
 
         /// <summary>
-        /// Wraps every handler so its use case's validators run first. The wrapper sits outside the aspect proxy, so
-        /// invalid input never opens a transaction or clears a cache. Call it once for the whole container: each call
-        /// adds one more wrapper around every handler of every module. Also registers the validator every paged query
-        /// shares; Autofac only offers it for queries that satisfy its <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
+        /// Wraps every handler in what the attributes on its <c>HandleAsync</c> ask for, and in its use case's
+        /// validation. Call it once for the whole container: each call adds one more set of wrappers around every
+        /// handler of every module. Also registers the validator every paged query shares; Autofac only offers it for
+        /// queries that satisfy its <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
         /// </summary>
-        public void RegisterUseCaseValidation()
+        /// <remarks>
+        /// Decorators wrap in the order they are registered, the first one closest to the handler. From the outside
+        /// in: validation, so invalid input never opens a transaction, reads the cache or clears it; then the cache;
+        /// then the transaction, so a cache is cleared only once the change it tells about has committed.
+        /// </remarks>
+        public void RegisterUseCasePipeline()
         {
+            builder.RegisterGenericDecorator(typeof(TransactionalCommandHandler<>), typeof(ICommandHandler<>), HandlerAttributes.Has<TransactionalAttribute>);
+            builder.RegisterGenericDecorator(typeof(TransactionalCommandHandler<,>), typeof(ICommandHandler<,>), HandlerAttributes.Has<TransactionalAttribute>);
+
+            builder.RegisterGenericDecorator(typeof(CacheInvalidatingCommandHandler<>), typeof(ICommandHandler<>), HandlerAttributes.Has<InvalidatesCacheAttribute>);
+            builder.RegisterGenericDecorator(typeof(CacheInvalidatingCommandHandler<,>), typeof(ICommandHandler<,>), HandlerAttributes.Has<InvalidatesCacheAttribute>);
+            builder.RegisterGenericDecorator(typeof(CachingQueryHandler<,>), typeof(IQueryHandler<,>), HandlerAttributes.Has<CachedAttribute>);
+
             builder.RegisterGenericDecorator(typeof(ValidatingCommandHandler<>), typeof(ICommandHandler<>));
             builder.RegisterGenericDecorator(typeof(ValidatingCommandHandler<,>), typeof(ICommandHandler<,>));
             builder.RegisterGenericDecorator(typeof(ValidatingQueryHandler<,>), typeof(IQueryHandler<,>));

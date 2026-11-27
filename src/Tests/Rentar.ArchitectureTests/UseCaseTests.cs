@@ -1,11 +1,14 @@
 using Autofac;
 using FluentValidation;
+using Rentar.Shared.Application.Caching;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Infrastructure.Modules;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Xunit;
 
 namespace Rentar.ArchitectureTests;
@@ -181,6 +184,46 @@ public class UseCaseTests
             .Select(service => service.ToString());
 
         Assert.Empty(missing);
+    }
+
+    /// <summary>
+    /// The handler decorators only look for these attributes on the handler kind they wrap, so one anywhere else would
+    /// silently do nothing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ApplicationAssemblies))]
+    public void EveryPipelineAttribute_IsOnTheHandleAsyncOfAHandlerItAppliesTo(string assemblyName)
+    {
+        var problems = new List<string>();
+
+        foreach (var type in RentarAssembly.Parse(assemblyName).Load().GetTypes())
+        {
+            var handled = UseCaseRegistrationExtensions.HandledInterfacesOf(type).ToList();
+            var isCommandHandler = handled.Any(i => i.GetGenericTypeDefinition() != typeof(IQueryHandler<,>));
+            var isQueryHandler = handled.Any(i => i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>));
+            var handleAsync = type.GetMethod("HandleAsync");
+
+            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                var onHandleAsync = method == handleAsync;
+                if (method.IsDefined(typeof(TransactionalAttribute)) && !(onHandleAsync && isCommandHandler))
+                {
+                    problems.Add($"{type.Name}.{method.Name} has [Transactional], which only applies to a command handler's HandleAsync");
+                }
+
+                if (method.IsDefined(typeof(InvalidatesCacheAttribute)) && !(onHandleAsync && isCommandHandler))
+                {
+                    problems.Add($"{type.Name}.{method.Name} has [InvalidatesCache], which only applies to a command handler's HandleAsync");
+                }
+
+                if (method.IsDefined(typeof(CachedAttribute)) && !(onHandleAsync && isQueryHandler))
+                {
+                    problems.Add($"{type.Name}.{method.Name} has [Cached], which only applies to a query handler's HandleAsync");
+                }
+            }
+        }
+
+        Assert.Empty(problems);
     }
 
     internal static IEnumerable<RentarAssembly> ApplicationLayers()

@@ -14,7 +14,6 @@ using Rentar.Modules.Fleet.Infrastructure;
 using Rentar.Modules.Identity.Infrastructure;
 using Rentar.Modules.Payments.Infrastructure;
 using Rentar.Modules.Rentals.Infrastructure;
-using Rentar.Shared.Application.IoC;
 using Rentar.Shared.Infrastructure;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Infrastructure.Persistence;
@@ -56,7 +55,7 @@ builder.Host
     .ConfigureContainer<ContainerBuilder>(container =>
     {
         // Once for all modules: it wraps every handler in the container.
-        container.RegisterUseCaseValidation();
+        container.RegisterUseCasePipeline();
 
         foreach (var module in modules)
         {
@@ -82,8 +81,6 @@ var app = builder.Build();
 
 // Refuses to start without a connection string, instead of failing on the first query.
 _ = DatabaseConnection.Resolve(app.Configuration);
-
-ServiceTool.Initialize(app.Services);
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {

@@ -1,12 +1,12 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Domain;
-using Rentar.Shared.Application.Aspects.Transaction;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Shared.Application.Caching;
 using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
@@ -22,8 +22,8 @@ public sealed record AddCarImageCommand(int CarId, FileUpload File);
 public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<AddCarImageCommand, CarImage>
 {
-    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
-    [TransactionScopeAspect]
+    [InvalidatesCache(CarQueryCache.Tag)]
+    [Transactional]
     public async Task<CarImage> HandleAsync(AddCarImageCommand command, CancellationToken cancellationToken = default)
     {
         // An image belongs to a stored car; the foreign key refuses any other.

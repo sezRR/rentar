@@ -1,6 +1,6 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Domain;
-using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Shared.Application.Caching;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Kernel.Exceptions;
@@ -33,7 +33,7 @@ public sealed class CreateCarCommandValidator : UseCaseValidator<CreateCarComman
 
 public sealed class CreateCarCommandHandler(ICarRepository carRepository, IBrandRepository brandRepository, IColorRepository colorRepository) : ICommandHandler<CreateCarCommand, Car>
 {
-    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
+    [InvalidatesCache(CarQueryCache.Tag)]
     public async Task<Car> HandleAsync(CreateCarCommand command, CancellationToken cancellationToken = default)
     {
         await CarReferences.EnsureExistAsync(brandRepository, colorRepository, command.BrandId, command.ColorId, cancellationToken);

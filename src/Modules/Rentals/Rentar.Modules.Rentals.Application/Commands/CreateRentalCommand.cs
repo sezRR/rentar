@@ -4,7 +4,7 @@ using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Application.Queries;
 using Rentar.Modules.Rentals.Contracts.Events;
 using Rentar.Modules.Rentals.Domain;
-using Rentar.Shared.Application.Aspects.Transaction;
+using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
@@ -44,7 +44,7 @@ public sealed class CreateRentalCommandHandler(
     // Bookings of the same car or customer take turns (LockBookingsAsync), and read committed lets each one's check see
     // the bookings committed before its turn. The exclusion constraints still refuse an overlap that gets past the
     // check. The rental and its outbox event commit together.
-    [TransactionScopeAspect(IsolationLevel.ReadCommitted)]
+    [Transactional(IsolationLevel.ReadCommitted)]
     public async Task<Rental> HandleAsync(CreateRentalCommand command, CancellationToken cancellationToken = default)
     {
         var snapshot = await getSnapshot.HandleAsync(new GetRentalSnapshotQuery(command.CarId, command.CustomerId), cancellationToken);

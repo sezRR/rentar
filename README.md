@@ -144,7 +144,7 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
 
 - `src/Tests/Rentar.Api.IntegrationTests` drives the API in memory (`WebApplicationFactory`) against a throwaway
   PostgreSQL container started by Testcontainers, so Docker has to be running. Every module's schema is migrated once;
-  each test then truncates all module tables and clears the aspect cache. Payments go through `TestPaymentGateway`,
+  each test then truncates all module tables and clears the query cache. Payments go through `TestPaymentGateway`,
   which takes every payment unless a test makes it decline, in place of the simulated gateway's coin toss. The
   background delivery is off: a test calls `DeliverEventsAsync()` to let the modules react, so it knows when they have.
   Maintenance is disabled by default, so the schedule cannot interfere with other scenarios. A test that needs it
@@ -155,8 +155,7 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
   Development seeding is also disabled by default. Its tests turn it on the same way (`EnableSeeding()`) and seed the
   shared host directly to check idempotency, rollback, concurrent runs and the opt-out. Only
   `DevelopmentStartup_SeedsRelatedDemoData_AndUsableAccounts` and `Seeding_IsDisabledOutsideDevelopment` build hosts
-  of their own, because they test startup and the host environment. Each test also points `ServiceTool` back at the
-  shared host, so a host a test built and disposed cannot break the aspects of later tests.
+  of their own, because they test startup and the host environment.
 - `src/Tests/Rentar.ArchitectureTests` enforces the module boundaries and schema ownership described below. No Docker needed.
 - `src/Tests/Rentar.Domain.UnitTests` checks each entity's invariants on the domain alone: what its constructor and
   copy methods (`Confirmed()`, `Renamed()`, `NewImage()`, …) refuse, with which `DomainMessages` message, and what
@@ -319,9 +318,9 @@ src/
   Shared/
     Rentar.Shared.Kernel            exceptions, entity and integration event markers (no dependencies)
     Rentar.Shared.Application       use case handler interfaces, event publisher and handler interfaces, validation,
-                                    aspects (caching, transaction, ...)
-    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext wiring, cache, IModule, messaging
-                                    (outbox publisher and processor, in-memory event bus, inbox dispatcher)
+                                    [Transactional], [Cached] and [InvalidatesCache]
+    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext wiring, handler decorators, IModule,
+                                    messaging (outbox publisher and processor, in-memory event bus, inbox dispatcher)
     Rentar.Shared.Presentation      endpoint discovery, versioned route groups, maintenance gate, exception handler, v1 envelope
   Modules/<Module>/
     Rentar.Modules.<Module>.Contracts       public API other modules may call, and the events it publishes (Events/)
@@ -412,7 +411,7 @@ OutboxProcessor ── IEventBus (in-memory) ── IntegrationEventDispatcher
   (`CustomerCreatedEventHandler`) in the subscriber's `Application/EventHandlers`: like an endpoint, it turns
   the event into one of its own use cases and runs it.
 - **Outbox.** A use case publishes through `IEventPublisher`, which adds the event to the `OutboxMessages` table in the
-  publishing module's own schema, inside the use case's transaction (`[TransactionScopeAspect]`; the publisher refuses
+  publishing module's own schema, inside the use case's transaction (`[Transactional]`; the publisher refuses
   otherwise). So an event exists exactly when its change does: a rolled back use case publishes nothing, and a
   committed one never loses its event. Every module has an outbox and an inbox, so even Payments, which stores no
   data, has a `payments` schema now.
@@ -491,9 +490,13 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
   every item as one page. Repositories page in the database by key (`GetPageAsync`, or `ToPageAsync` with a
   `PageKey<T>`), and one shared `PagedQueryValidator` checks the size of every such query, so a list query needs no
   validator of its own for it.
-- `RegisterUseCases` registers every handler behind a Castle proxy, so aspect attributes on `HandleAsync` run around
-  it. Castle calls an interceptor synchronously, so an aspect implements `InterceptAsync` and awaits the handler: the
-  cache stores the finished result, the transaction commits once the task succeeds, and the timing covers all of it.
+- `RegisterUseCasePipeline` (called once in `Program.cs`) wraps every handler in Autofac decorators, as the
+  attributes on its `HandleAsync` ask. From the outside in: validation, the cache (`CachingQueryHandler` for
+  `[Cached]`, `CacheInvalidatingCommandHandler` for `[InvalidatesCache]`), then the transaction
+  (`TransactionalCommandHandler` for `[Transactional]`). Invalid input never reaches the cache or a transaction, and a
+  cache is cleared only once the change it tells about has committed. A decorator reads the attributes of the handler
+  class it wraps from Autofac's `IDecoratorContext`; a handler with none of them is only validated.
+  `UseCasePipelineTests` pins the order.
 - `Rentar.ArchitectureTests` checks that no managers or services are left, that every handler is sealed and named
   after its record, that every command and query is named and filed after its kind, that every use case has exactly
   one handler, that every handler is registered, and the same for validators. It also checks that Application
@@ -501,8 +504,10 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
   every repository and module API method returns a `Task` and takes a `CancellationToken`. For events it checks that
   each is a sealed record named `*Event` in its module's `Contracts.Events` with at least one subscriber, that each
   event handler is sealed, named after its one event (`<Event>Handler`), filed in `EventHandlers` and registered, that
-  whatever publishes is a use case handler with `[TransactionScopeAspect]`, and that every module's context maps an
-  outbox and an inbox and registers them for its own Contracts and Application.
+  whatever publishes is a use case handler with `[Transactional]`, and that every module's context maps an
+  outbox and an inbox and registers them for its own Contracts and Application. `[Transactional]` and
+  `[InvalidatesCache]` may only sit on a command handler's `HandleAsync`, `[Cached]` only on a query handler's, since
+  the decorators look nowhere else.
 
 <br>
 
@@ -539,9 +544,9 @@ Each rule has one home, chosen by what it needs:
 | Needs stored data: unique email, record exists (a car's brand and color, an image's car), a brand or color no car has before it is deleted, at most 5 images per car | The handler, backed by the database's keys and unique indexes | A Kernel exception (`ConflictException`, `NotFoundException`, `BusinessRuleException`, ...) |
 | Must hold for an entity however it is changed | The domain, once entities have behavior. Today they are plain data, so none live there yet | |
 
-- Validators run on their own. `RegisterUseCases` registers them, and a decorator (`RegisterUseCaseValidation`, called
-  once in `Program.cs`) runs a use case's validators before its handler, ahead of any aspect. A use case with no
-  validator passes. Handlers have no attribute to forget.
+- Validators run on their own. `RegisterUseCases` registers them, and a decorator (`RegisterUseCasePipeline`, called
+  once in `Program.cs`) runs a use case's validators before its handler, ahead of every other decorator. A use case
+  with no validator passes. Handlers have no attribute to forget.
 - Each property stops at its first failing rule, so an empty name is reported as missing, not also as too short.
 - When several use cases take the same field, its rules live once in `<Entity>Rules` as `IRuleBuilder` extensions,
   e.g. `ValidBrandName()` for `CreateBrandCommand` and `UpdateBrandCommand`.
@@ -556,10 +561,15 @@ Each rule has one home, chosen by what it needs:
   `ConflictException`, `ForbiddenException`, `InvalidCredentialsException`, `UnavailableException`) when they refuse a request.
   `ApiExceptionHandler`, an ASP.NET Core `IExceptionHandler`, turns them into problem details for v2 and into the
   `{ success, message, data }` body for v1. `V1ContractTests` pins every v1 response.
-- Aspects on use case handlers, run by Autofac/Castle interceptors: caching, transaction scope, performance, secured
-  operation. Cache keys are named after the handler class, e.g.
-  `...Cars.Queries.GetCarsByBrandQueryHandler.HandleAsync(GetCarsByBrandQuery { BrandId = 1 })`; the cancellation
-  token is not part of the key. The transaction scope flows across awaits (`TransactionScopeAsyncFlowOption.Enabled`).
+- Attributes on a handler's `HandleAsync`, applied by the decorators above:
+  - `[Transactional]` runs the handler in a `TransactionScope` that flows across awaits
+    (`TransactionScopeAsyncFlowOption.Enabled`) and commits once its task succeeds. Repositories open one context
+    after another and Npgsql hands each the transaction's connection, so the transaction stays local.
+  - `[Cached(tag, minutes)]` answers a query from `HybridCache` (in memory), keyed by the query's type and its JSON,
+    e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the cancellation token is not part of the
+    key. Concurrent misses for one query run the handler once.
+  - `[InvalidatesCache(tag)]` drops every answer cached under the tag once the command has succeeded. Fleet's car
+    lists use `CarQueryCache.Tag`, which every change to a car, its brand or color name, or its images invalidates.
 - Security: PBKDF2 password hashing (ASP.NET Core Identity's `PasswordHasher`, HMAC-SHA512, 210,000 iterations,
   constant-time comparison), JWT access tokens (Identity module). Hashes stored before (one HMAC-SHA512 keyed by a
   salt) still sign their user in once; that sign-in replaces them with a PBKDF2 hash, as it does a PBKDF2 hash of
