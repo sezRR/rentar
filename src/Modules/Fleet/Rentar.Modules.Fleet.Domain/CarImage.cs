@@ -13,22 +13,23 @@ public class CarImage : IEntity
     {
     }
 
-    internal CarImage(int carId, string imagePath, DateTime date)
+    internal CarImage(int carId, string imagePath, DateTimeOffset date)
     {
         CarId = carId;
         ImagePath = imagePath;
-        Date = date;
+        Date = date.ToUniversalTime();
     }
 
     public int Id { get; private init; }
     public int CarId { get; private init; }
     public string ImagePath { get; private init; }
-    public DateTime Date { get; private init; }
+    /// <summary>When the file was uploaded, in UTC.</summary>
+    public DateTimeOffset Date { get; private init; }
 
     public Car Car { get; private init; }
 
     /// <summary>This image, of the same car, with another file uploaded at <paramref name="date"/>.</summary>
-    public CarImage WithFile(string imagePath, DateTime date)
+    public CarImage WithFile(string imagePath, DateTimeOffset date)
     {
         return new CarImage(CarId, imagePath, date) { Id = Id };
     }

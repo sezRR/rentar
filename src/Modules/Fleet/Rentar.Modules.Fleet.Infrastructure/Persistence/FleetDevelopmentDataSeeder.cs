@@ -47,7 +47,7 @@ internal sealed class FleetDevelopmentDataSeeder(IDbContextFactory<FleetDbContex
                 car = new Car(brand.Id, color.Id, year, price, description, rating);
                 database.Cars.Add(car);
                 await database.SaveChangesAsync(cancellationToken);
-                database.CarImages.Add(car.NewImage(IImageStorage.DefaultImageName, timeProvider.GetLocalNow().DateTime));
+                database.CarImages.Add(car.NewImage(IImageStorage.DefaultImageName, timeProvider.GetUtcNow()));
                 await database.SaveChangesAsync(cancellationToken);
             }
 

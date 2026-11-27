@@ -12,10 +12,14 @@ public class PaymentsDbContext(DbContextOptions<PaymentsDbContext> options) : Db
 {
     public const string Schema = "payments";
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.UseTimestampWithoutTimeZone();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.MapMessaging();
-        modelBuilder.UseTimestampWithoutTimeZone();
     }
 }

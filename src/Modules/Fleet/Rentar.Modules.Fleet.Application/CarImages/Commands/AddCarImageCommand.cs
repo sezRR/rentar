@@ -40,7 +40,7 @@ public sealed class AddCarImageCommandHandler(ICarDal carDal, ICarImageDal carIm
             ? IImageStorage.DefaultImageName
             : await imageStorage.SaveAsync(command.File, cancellationToken);
 
-        var carImage = car.NewImage(imagePath, timeProvider.GetLocalNow().DateTime);
+        var carImage = car.NewImage(imagePath, timeProvider.GetUtcNow());
 
         await carImageDal.AddAsync(carImage, cancellationToken);
         return carImage;

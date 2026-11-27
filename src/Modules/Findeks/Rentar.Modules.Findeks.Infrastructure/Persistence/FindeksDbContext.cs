@@ -11,11 +11,15 @@ public class FindeksDbContext(DbContextOptions<FindeksDbContext> options) : DbCo
 
     public DbSet<CustomerScore> CustomerScores { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.UseTimestampWithoutTimeZone();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FindeksDbContext).Assembly);
         modelBuilder.MapMessaging();
-        modelBuilder.UseTimestampWithoutTimeZone();
     }
 }

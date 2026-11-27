@@ -11,11 +11,15 @@ public class CustomersDbContext(DbContextOptions<CustomersDbContext> options) : 
 
     public DbSet<Customer> Customers { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.UseTimestampWithoutTimeZone();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CustomersDbContext).Assembly);
         modelBuilder.MapMessaging();
-        modelBuilder.UseTimestampWithoutTimeZone();
     }
 }

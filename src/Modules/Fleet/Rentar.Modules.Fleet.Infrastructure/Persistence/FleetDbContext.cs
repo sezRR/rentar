@@ -14,11 +14,15 @@ public class FleetDbContext(DbContextOptions<FleetDbContext> options) : DbContex
     public DbSet<Car> Cars { get; set; }
     public DbSet<CarImage> CarImages { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.UseTimestampWithoutTimeZone();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FleetDbContext).Assembly);
         modelBuilder.MapMessaging();
-        modelBuilder.UseTimestampWithoutTimeZone();
     }
 }

@@ -10,8 +10,8 @@ public class CarImageTests
     public void WithFile_IsTheSameImageOfTheSameCar_WithTheNewFile()
     {
         var car = new Car(brandId: 1, colorId: 2, modelYear: 2024, dailyPrice: 450m, "Corolla 1.6", minimumFindeksRating: 0) { Id = 7 };
-        var image = car.NewImage("old.jpg", new DateTime(2026, 9, 18, 10, 0, 0, DateTimeKind.Unspecified));
-        var uploaded = new DateTime(2026, 9, 19, 10, 0, 0, DateTimeKind.Unspecified);
+        var image = car.NewImage("old.jpg", new DateTimeOffset(2026, 9, 18, 10, 0, 0, TimeSpan.Zero));
+        var uploaded = new DateTimeOffset(2026, 9, 19, 10, 0, 0, TimeSpan.Zero);
 
         var replaced = image.WithFile("new.jpg", uploaded);
 

@@ -14,11 +14,15 @@ public class CompaniesDbContext(DbContextOptions<CompaniesDbContext> options) : 
     public DbSet<Role> Roles { get; set; }
     public DbSet<EmployeeRole> EmployeeRoles { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.UseTimestampWithoutTimeZone();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CompaniesDbContext).Assembly);
         modelBuilder.MapMessaging();
-        modelBuilder.UseTimestampWithoutTimeZone();
     }
 }

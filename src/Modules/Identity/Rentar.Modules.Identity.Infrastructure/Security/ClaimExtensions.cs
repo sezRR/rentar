@@ -1,6 +1,5 @@
+using Microsoft.IdentityModel.JsonWebTokens;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 
 namespace Rentar.Modules.Identity.Infrastructure.Security;
@@ -24,9 +23,12 @@ public static class ClaimExtensions
             claims.Add(new Claim(ClaimTypes.NameIdentifier, nameIdentifier));
         }
 
-        public void AddRoles(string[] roles)
+        public void AddRoles(IEnumerable<string> roles)
         {
-            roles.ToList().ForEach(role => claims.Add(new Claim(ClaimTypes.Role, role)));
+            foreach (var role in roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
         }
     }
 }

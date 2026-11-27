@@ -32,6 +32,6 @@ public sealed class ReplaceCarImageCommandHandler(ICarImageDal carImageDal, IIma
 
         var imagePath = await imageStorage.ReplaceAsync(command.File, existing.ImagePath, cancellationToken);
 
-        await carImageDal.UpdateAsync(existing.WithFile(imagePath, timeProvider.GetLocalNow().DateTime), cancellationToken);
+        await carImageDal.UpdateAsync(existing.WithFile(imagePath, timeProvider.GetUtcNow()), cancellationToken);
     }
 }

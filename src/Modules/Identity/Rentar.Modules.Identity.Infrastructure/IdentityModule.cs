@@ -32,7 +32,15 @@ public sealed class IdentityModule : IModule
         services.AddModuleMessaging<IdentityDbContext>(typeof(IIdentityModuleApi).Assembly, typeof(IdentityModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
 
-        services.AddOptions<TokenOptions>().BindConfiguration(TokenOptions.SectionName);
+        services.AddOptions<TokenOptions>()
+            .BindConfiguration(TokenOptions.SectionName)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer) && !string.IsNullOrWhiteSpace(options.Audience),
+                "TokenOptions:Issuer and TokenOptions:Audience are required.")
+            .Validate(options => options.AccessTokenExpiration > 0, "TokenOptions:AccessTokenExpiration must be a positive number of minutes.")
+            .Validate(options => TokenOptions.IsStrongEnough(options.SecurityKey),
+                $"TokenOptions:SecurityKey must be at least {TokenOptions.MinSecurityKeyBytes} bytes. Outside Development, set it " +
+                "through the TokenOptions__SecurityKey environment variable or a secret store, never in appsettings.json.")
+            .ValidateOnStart();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

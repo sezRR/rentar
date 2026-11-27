@@ -2,4 +2,5 @@ using System;
 
 namespace Rentar.Modules.Identity.Application.Auth;
 
-public sealed record AccessToken(string Token, DateTime Expiration);
+/// <summary>A signed JWT and the moment it expires, in UTC.</summary>
+public sealed record AccessToken(string Token, DateTimeOffset Expiration);

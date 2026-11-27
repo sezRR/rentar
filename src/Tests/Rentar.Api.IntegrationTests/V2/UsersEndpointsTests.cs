@@ -2,8 +2,10 @@ using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
+using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
+using Microsoft.IdentityModel.JsonWebTokens;
+using System.Globalization;
 using System.Security.Claims;
 using System.Linq;
 using System.Net;
@@ -124,9 +126,27 @@ public class UsersEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         await Factory.GrantAsync(other.Id, "admin", "customer");
 
         var response = await Client.PostJsonAsync("/api/v2/auth/tokens", new VerifyCredentialsQuery(Email, Password));
-        var token = new JwtSecurityTokenHandler().ReadJwtToken((await response.ReadAsAsync<AccessToken>()).Token);
+        var token = new JsonWebTokenHandler().ReadJsonWebToken((await response.ReadAsAsync<AccessToken>()).Token);
 
         Assert.Equal(["admin", "car.add"], token.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value).Order());
+    }
+
+    [Fact]
+    public async Task CreateToken_IsAnHs256Jwt_NamingTheUser_UntilItsExpirationInUtc()
+    {
+        var user = await CreateUserAsync(Email);
+
+        var response = await Client.PostJsonAsync("/api/v2/auth/tokens", new VerifyCredentialsQuery(Email, Password));
+        var accessToken = await response.ReadAsAsync<AccessToken>();
+        var token = new JsonWebTokenHandler().ReadJsonWebToken(accessToken.Token);
+
+        // Clients decode the token themselves, so its claim names stay as they have always been.
+        Assert.Equal(user.Id.ToString(CultureInfo.InvariantCulture), token.GetClaim(ClaimTypes.NameIdentifier).Value);
+        Assert.Equal("Sezer Tetik", token.GetClaim(ClaimTypes.Name).Value);
+        Assert.Equal(Email, token.GetClaim("email").Value);
+        Assert.Equal("HS256", token.Alg);
+        Assert.Equal(TimeSpan.Zero, accessToken.Expiration.Offset);
+        Assert.Equal(new DateTimeOffset(token.ValidTo, TimeSpan.Zero).ToUnixTimeSeconds(), accessToken.Expiration.ToUnixTimeSeconds());
     }
 
     [Fact]

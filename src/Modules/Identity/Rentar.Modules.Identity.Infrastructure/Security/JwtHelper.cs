@@ -1,37 +1,42 @@
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Rentar.Modules.Identity.Application.Auth;
+using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Domain;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
-using Rentar.Modules.Identity.Application.Common.Interfaces;
 
 namespace Rentar.Modules.Identity.Infrastructure.Security;
 
 public class JwtHelper(IOptions<TokenOptions> tokenOptions, TimeProvider timeProvider) : ITokenHelper
 {
+    private static readonly JsonWebTokenHandler TokenHandler = new();
+
     private readonly TokenOptions _tokenOptions = tokenOptions.Value;
     private readonly TimeProvider _timeProvider = timeProvider;
 
     public AccessToken CreateToken(User user, List<OperationClaim> operationClaims)
     {
         // Worked out per token: the helper is a singleton, so a value fixed at construction would expire every token issued later.
-        var expiration = _timeProvider.GetLocalNow().DateTime.AddMinutes(_tokenOptions.AccessTokenExpiration);
+        var now = _timeProvider.GetUtcNow();
+        var expiration = now.AddMinutes(_tokenOptions.AccessTokenExpiration);
 
-        var securityKey = SecurityKeyHelper.CreateSecurityKey(_tokenOptions.SecurityKey);
-        var signingCredentials = SecurityKeyHelper.CreateSigningCredentials(securityKey);
-        var jwt = new JwtSecurityToken(
-            issuer: _tokenOptions.Issuer,
-            audience: _tokenOptions.Audience,
-            expires: expiration,
-            notBefore: _timeProvider.GetUtcNow().UtcDateTime,
-            claims: SetClaims(user, operationClaims),
-            signingCredentials: signingCredentials);
+        var token = TokenHandler.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = _tokenOptions.Issuer,
+            Audience = _tokenOptions.Audience,
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.UtcDateTime,
+            Expires = expiration.UtcDateTime,
+            Subject = new ClaimsIdentity(SetClaims(user, operationClaims)),
+            SigningCredentials = SecurityKeyHelper.CreateSigningCredentials(SecurityKeyHelper.CreateSecurityKey(_tokenOptions.SecurityKey))
+        });
 
-        return new AccessToken(new JwtSecurityTokenHandler().WriteToken(jwt), expiration);
+        return new AccessToken(token, expiration);
     }
 
     private static List<Claim> SetClaims(User user, List<OperationClaim> operationClaims)
@@ -40,7 +45,7 @@ public class JwtHelper(IOptions<TokenOptions> tokenOptions, TimeProvider timePro
         claims.AddNameIdentifier(user.Id.ToString(CultureInfo.InvariantCulture));
         claims.AddEmail(user.Email);
         claims.AddName($"{user.FirstName} {user.LastName}");
-        claims.AddRoles(operationClaims.Select(c => c.Name).ToArray());
+        claims.AddRoles(operationClaims.Select(c => c.Name));
         return claims;
     }
 }

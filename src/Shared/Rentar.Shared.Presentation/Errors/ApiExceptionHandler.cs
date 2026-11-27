@@ -94,7 +94,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
     }
 
     /// <summary>
-    /// v1's error details are written with Newtonsoft, so they keep the PascalCase names v1 clients read.
+    /// v1's error details are written without the API's camelCase naming, so they keep the PascalCase names v1 clients read.
     /// </summary>
     private static IResult Json(int status, ErrorDetails details)
     {

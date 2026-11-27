@@ -6,7 +6,7 @@ namespace Rentar.Domain.UnitTests.Fleet;
 
 public class CarTests
 {
-    private static readonly DateTime UploadDate = new(2026, 9, 18, 10, 0, 0, DateTimeKind.Unspecified);
+    private static readonly DateTimeOffset UploadDate = new(2026, 9, 18, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Constructor_KeepsWhatItWasGiven()

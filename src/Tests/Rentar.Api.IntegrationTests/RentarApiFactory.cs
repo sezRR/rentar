@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Rentar.Modules.Identity.Infrastructure.Security;
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.IoC;
@@ -41,6 +42,8 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string ConnectionString => _postgres.GetConnectionString();
 
+    private const string SigningKey = "integration-tests-only-jwt-signing-key-0123456789";
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -56,6 +59,8 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{DatabaseConnection.ConnectionStringName}", ConnectionString);
+        // Only Development's settings carry a signing key, and some tests start hosts in other environments.
+        builder.UseSetting($"{TokenOptions.SectionName}:{nameof(TokenOptions.SecurityKey)}", SigningKey);
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Database:SeedOnStartup", "false");
         // Maintenance tests explicitly enable their schedule; other tests must not depend on the wall clock.

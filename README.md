@@ -42,6 +42,10 @@ overridden with the `ConnectionStrings__RentarDb` environment variable. A host w
 The browser origins CORS allows are listed under `Cors:AllowedOrigins` (the Angular dev server,
 `http://localhost:4200`, by default).
 
+The JWT signing key, `TokenOptions:SecurityKey`, is only in `appsettings.Development.json`. Every other environment
+must be given its own key of at least 32 bytes, e.g. through the `TokenOptions__SecurityKey` environment variable or a
+secret store; without one the host refuses to start. Token expirations are answered in UTC.
+
 **Development sample data**
 
 Starting the API in `Development` migrates the database, then seeds a small demo dataset. Other environments never
@@ -115,6 +119,10 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
 > price from them. A rental whose car or customer's user is already gone gets empty names and a price of `0`. Startup
 > migrates schemas in alphabetical order, which keeps Rentals after the others; when migrating by hand, do the same.
 
+> Upgrading a database from before image dates were instants: Fleet's `StoreCarImageDatesInUtc` migration turns each
+> stored image date, written in the API host's local time, into UTC. It reads them in the time zone of the process
+> that applies it, so apply it on a machine set to the host's time zone (startup migration does, on the host itself).
+
 **Tests**
 
 - `src/Tests/Rentar.Api.IntegrationTests` drives the API in memory (`WebApplicationFactory`) against a throwaway
@@ -169,7 +177,8 @@ Bruno requests for both versions are in `api-docs/`.
   a declined payment cancels the rental, and rental lists leave cancelled rentals out, since v1 knows no statuses.
   Users no longer carry `findeksRating` (ratings are customer scores in v2 now) and `users/getuserfindeksrating` is
   gone; a `findeksRating` sent in a body is ignored. Customers carry `companyId` instead of `companyName` (`null` for
-  a customer with no partner company), and rental details take `companyName` from the customer's company. It uses action-style routes (`/brands/getall`,
+  a customer with no partner company), and rental details take `companyName` from the customer's company. Token expirations and image dates are UTC
+  instants with their offset (`...+00:00`), where they were the host's local time without one. It uses action-style routes (`/brands/getall`,
   `/brands/add`, `POST /brands/delete`), answers 200 or 400, and wraps every body in `{ success, message, data }`.
 - **v2** is RESTful:
   - Routes name resources, and the HTTP method says what to do with them.

@@ -76,7 +76,7 @@ public class Car : IEntity
     /// A new image of this car, not yet stored; the car itself is left as it is. Throws
     /// <see cref="BusinessRuleException"/> when it has no room for another (see <see cref="EnsureRoomForImage"/>).
     /// </summary>
-    public CarImage NewImage(string imagePath, DateTime date)
+    public CarImage NewImage(string imagePath, DateTimeOffset date)
     {
         EnsureRoomForImage();
         return new CarImage(Id, imagePath, date);
