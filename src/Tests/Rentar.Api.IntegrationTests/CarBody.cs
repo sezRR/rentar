@@ -11,6 +11,6 @@ public sealed class CarBody
     public int ColorId { get; init; }
     public int ModelYear { get; init; }
     public decimal DailyPrice { get; init; }
-    public string Description { get; init; }
+    public string? Description { get; init; }
     public int MinimumFindeksRating { get; init; }
 }

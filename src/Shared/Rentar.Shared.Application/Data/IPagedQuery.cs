@@ -10,5 +10,5 @@ namespace Rentar.Shared.Application.Data;
 /// <remarks><c>PagedQueryValidator</c> checks the page of every such query, so a query does not validate it itself.</remarks>
 public interface IPagedQuery
 {
-    PageRequest Page { get; }
+    PageRequest? Page { get; }
 }

@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Rentar.Modules.Findeks.Domain;
 using Rentar.Shared.Infrastructure.Persistence.Seeding;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Infrastructure.Persistence;
 

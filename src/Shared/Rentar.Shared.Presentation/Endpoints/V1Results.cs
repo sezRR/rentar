@@ -8,12 +8,12 @@ namespace Rentar.Shared.Presentation.Endpoints;
 /// </summary>
 public static class V1Results
 {
-    public static Ok<V1Response> Ok(string message)
+    public static Ok<V1Response> Ok(string? message)
     {
         return TypedResults.Ok(new V1Response(true, message));
     }
 
-    public static Ok<V1Response<T>> Ok<T>(T data, string message)
+    public static Ok<V1Response<T>> Ok<T>(T data, string? message)
     {
         return TypedResults.Ok(new V1Response<T>(data, true, message));
     }

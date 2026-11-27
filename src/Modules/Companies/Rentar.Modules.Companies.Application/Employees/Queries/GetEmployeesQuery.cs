@@ -6,10 +6,6 @@ using Rentar.Shared.Application.Data;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Kernel.Paging;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Employees.Queries;
 
@@ -18,7 +14,7 @@ namespace Rentar.Modules.Companies.Application.Employees.Queries;
 /// <see cref="ActorUserId"/> holding <see cref="CompanyPermissions.EmployeesRead"/>; throws
 /// <see cref="NotFoundException"/> or <see cref="ForbiddenException"/> otherwise.
 /// </summary>
-public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
+public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery;
 
 public sealed class GetEmployeesQueryHandler(IEmployeeRepository employeeRepository, IIdentityModuleApi identityModule)
     : IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>>

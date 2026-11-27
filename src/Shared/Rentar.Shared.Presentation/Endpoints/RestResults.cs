@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Rentar.Shared.Kernel.Paging;
-using System;
 
 namespace Rentar.Shared.Presentation.Endpoints;
 

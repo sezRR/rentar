@@ -6,9 +6,6 @@ using Rentar.Shared.Application.Data;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Application.Queries;
 
@@ -18,7 +15,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// <see cref="NotFoundException"/> when the actor does not work there and <see cref="ForbiddenException"/> when their
 /// roles lack the permission.
 /// </summary>
-public sealed record GetCompanyRentalsQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
+public sealed record GetCompanyRentalsQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery;
 
 public sealed class GetCompanyRentalsQueryHandler(
     IRentalRepository rentalRepository,

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using System;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 

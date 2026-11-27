@@ -14,7 +14,7 @@ namespace Rentar.Shared.Presentation.Endpoints;
 public sealed class PageParameters
 {
     [FromQuery(Name = "cursor")]
-    public string Cursor { get; set; }
+    public string? Cursor { get; set; }
 
     [FromQuery(Name = "limit")]
     public int? Limit { get; set; }

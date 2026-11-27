@@ -8,12 +8,13 @@ public sealed record CarDetailResponse
     public int CarId => Id;
 
     public int BrandId { get; init; }
-    public string BrandName { get; init; }
+    public required string BrandName { get; init; }
     public int ColorId { get; init; }
-    public string ColorName { get; init; }
+    public required string ColorName { get; init; }
     public int ModelYear { get; init; }
-    public string Description { get; init; }
+    public required string Description { get; init; }
     public decimal DailyPrice { get; init; }
     public int MinimumFindeksRating { get; init; }
-    public string ImagePath { get; init; }
+    /// <summary>The path of the car's first image, or <c>null</c> while it has none.</summary>
+    public string? ImagePath { get; init; }
 }

@@ -6,8 +6,6 @@ using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Application.Queries;
 
@@ -48,7 +46,7 @@ public sealed class GetRentalSnapshotQueryHandler(
         }
 
         // Like a rental's details always did, a company the Companies module no longer knows leaves the name empty.
-        string companyName = null;
+        string? companyName = null;
         if (customer.CompanyId is { } companyId)
         {
             var companies = await companiesModule.GetCompaniesAsync([companyId], cancellationToken);

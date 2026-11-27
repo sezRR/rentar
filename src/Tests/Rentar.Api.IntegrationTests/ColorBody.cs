@@ -7,5 +7,5 @@ namespace Rentar.Api.IntegrationTests;
 public sealed class ColorBody
 {
     public int Id { get; init; }
-    public string ColorName { get; init; }
+    public string? ColorName { get; init; }
 }

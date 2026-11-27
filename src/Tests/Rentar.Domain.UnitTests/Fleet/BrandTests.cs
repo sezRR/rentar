@@ -19,8 +19,8 @@ public class BrandTests
     [InlineData(" ")]
     [InlineData("  ")]
     [InlineData("T")]
-    public void Constructor_RefusesNameThatIsBlankOrTooShort(string brandName)
+    public void Constructor_RefusesNameThatIsBlankOrTooShort(string? brandName)
     {
-        Refused.With(DomainMessages.BrandNameTooShort, () => new Brand(brandName));
+        Refused.With(DomainMessages.BrandNameTooShort, () => new Brand(brandName!));
     }
 }

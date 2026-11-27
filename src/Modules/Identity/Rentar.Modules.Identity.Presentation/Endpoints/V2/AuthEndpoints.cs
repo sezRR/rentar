@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,8 +8,6 @@ using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Presentation.Endpoints.V2;
 

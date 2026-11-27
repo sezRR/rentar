@@ -1,8 +1,6 @@
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Application.Auth.Commands;
 

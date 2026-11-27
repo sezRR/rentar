@@ -1,7 +1,6 @@
 using Rentar.Modules.Findeks.Presentation.Endpoints.V2;
 using Rentar.Modules.Payments.Application;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

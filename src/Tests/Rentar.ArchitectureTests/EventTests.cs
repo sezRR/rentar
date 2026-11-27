@@ -3,9 +3,6 @@ using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Kernel.Events;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Xunit;
 
 namespace Rentar.ArchitectureTests;

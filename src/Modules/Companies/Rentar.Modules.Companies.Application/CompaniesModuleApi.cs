@@ -1,10 +1,6 @@
 using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Application.Employees;
 using Rentar.Modules.Companies.Contracts;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application;
 
@@ -24,7 +20,7 @@ public class CompaniesModuleApi(ICompanyRepository companyRepository, IEmployeeR
         return companies.ConvertAll(c => new CompanySummary(c.Id, c.Name));
     }
 
-    public async Task<EmployeeSummary> GetEmployeeAsync(int companyId, int userId, CancellationToken cancellationToken = default)
+    public async Task<EmployeeSummary?> GetEmployeeAsync(int companyId, int userId, CancellationToken cancellationToken = default)
     {
         var employee = await employeeRepository.GetByUserAsync(companyId, userId, cancellationToken);
         return employee is null

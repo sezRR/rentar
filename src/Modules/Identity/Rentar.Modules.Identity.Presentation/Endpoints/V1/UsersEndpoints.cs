@@ -8,9 +8,6 @@ using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Presentation.Endpoints.V1;
 
@@ -32,15 +29,16 @@ public class UsersEndpoints : IEndpoint
         return V1Results.Ok((await getUsers.HandleAsync(new GetUsersQuery(), cancellationToken)).Items, Messages.UsersListed);
     }
 
-    private static async Task<Ok<V1Response<User>>> GetByMail(
-        IQueryHandler<GetUserByEmailQuery, User> getUserByEmail,
-        string email,
+    private static async Task<Ok<V1Response<User?>>> GetByMail(
+        IQueryHandler<GetUserByEmailQuery, User?> getUserByEmail,
+        string? email,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getUserByEmail.HandleAsync(new GetUserByEmailQuery(email), cancellationToken), null);
+        // v1 has always answered a missing email with no user, rather than refusing the request.
+        return V1Results.Ok(await getUserByEmail.HandleAsync(new GetUserByEmailQuery(email ?? ""), cancellationToken), null);
     }
 
-    private static async Task<Ok<V1Response<User>>> GetUserById(IQueryHandler<GetUserByIdQuery, User> getUserById, int id, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<User?>>> GetUserById(IQueryHandler<GetUserByIdQuery, User?> getUserById, int id, CancellationToken cancellationToken)
     {
         return V1Results.Ok(await getUserById.HandleAsync(new GetUserByIdQuery(id), cancellationToken), null);
     }

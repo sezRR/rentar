@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Application.Security;
 
 public static class CurrentUserExtensions

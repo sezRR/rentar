@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,8 +9,6 @@ using Rentar.Shared.Application.Security;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Presentation.Endpoints.V2;
 

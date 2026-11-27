@@ -1,5 +1,4 @@
 using Rentar.Modules.Rentals.Domain;
-using System;
 
 namespace Rentar.Api.IntegrationTests;
 
@@ -15,8 +14,8 @@ public sealed class RentalBody
     public DateTime RentDate { get; init; }
     public DateTime ReturnDate { get; init; }
     public RentalStatus Status { get; init; }
-    public RentalCarSnapshot Car { get; init; }
-    public RentalCustomerSnapshot Customer { get; init; }
+    public RentalCarSnapshot Car { get; init; } = null!;
+    public RentalCustomerSnapshot Customer { get; init; } = null!;
     public decimal DailyPrice { get; init; }
     public decimal TotalPrice { get; init; }
 }

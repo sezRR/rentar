@@ -1,6 +1,5 @@
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Collections.Generic;
 
 namespace Rentar.Modules.Identity.Domain;
 
@@ -10,10 +9,12 @@ namespace Rentar.Modules.Identity.Domain;
 /// </summary>
 public class User : IEntity
 {
+#pragma warning disable CS8618 // EF Core sets every stored value itself, after this runs.
     /// <summary>For EF Core, which sets the stored values itself when it reads a user.</summary>
     private User()
     {
     }
+#pragma warning restore CS8618
 
     public User(string firstName, string lastName, string email, byte[] passwordHash, byte[] passwordSalt, bool status)
     {

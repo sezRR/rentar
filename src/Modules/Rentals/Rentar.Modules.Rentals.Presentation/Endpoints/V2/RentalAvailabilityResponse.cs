@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Modules.Rentals.Presentation.Endpoints.V2;
 
 /// <summary>

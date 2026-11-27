@@ -4,10 +4,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Rentar.Shared.Application.Transactions;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Persistence.Seeding;

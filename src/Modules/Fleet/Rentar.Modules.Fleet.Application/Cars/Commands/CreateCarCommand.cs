@@ -4,8 +4,6 @@ using Rentar.Shared.Application.Caching;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Application.Cars.Commands;
 

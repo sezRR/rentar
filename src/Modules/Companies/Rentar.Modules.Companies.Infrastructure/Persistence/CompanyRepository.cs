@@ -2,8 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 

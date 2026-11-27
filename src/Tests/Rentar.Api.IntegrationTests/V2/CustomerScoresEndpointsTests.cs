@@ -1,6 +1,5 @@
 using Rentar.Modules.Findeks.Application;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

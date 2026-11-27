@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,9 +10,6 @@ using Rentar.Shared.Application.Security;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Presentation.Endpoints.V2;
 
@@ -81,7 +77,7 @@ public class RentalsEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<RentalResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetRentalByIdQuery, Rental> getRentalById,
+        IQueryHandler<GetRentalByIdQuery, Rental?> getRentalById,
         int id,
         CancellationToken cancellationToken)
     {

@@ -6,12 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Presentation.Errors;
 
@@ -78,7 +73,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
                 Errors = validation.Errors
             }),
             // Preserve the legacy body for application-level unavailable errors; API maintenance is handled by middleware.
-            UnavailableException unavailable => TypedResults.BadRequest(new V1Response<object>(null, false, unavailable.Message)),
+            UnavailableException unavailable => TypedResults.BadRequest(new V1Response<object?>(null, false, unavailable.Message)),
             RentarException refused => V1Results.Fail(refused.Message),
             _ => Json(StatusCodes.Status500InternalServerError, new ErrorDetails
             {
@@ -88,7 +83,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         };
     }
 
-    private static ProblemDetails Problem(int status, string detail)
+    private static ProblemDetails Problem(int status, string? detail)
     {
         return new ProblemDetails { Status = status, Detail = detail };
     }

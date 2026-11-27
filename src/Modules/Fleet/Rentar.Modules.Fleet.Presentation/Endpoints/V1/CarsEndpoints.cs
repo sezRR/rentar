@@ -9,9 +9,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
 
@@ -45,8 +42,8 @@ public class CarsEndpoints : IEndpoint
         return V1Results.Ok((await getCarDetails.HandleAsync(new GetCarDetailsQuery(), cancellationToken)).Items, null);
     }
 
-    private static async Task<Ok<V1Response<CarDetailResponse>>> GetCarDetailsById(
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse> getCarDetailsById,
+    private static async Task<Ok<V1Response<CarDetailResponse?>>> GetCarDetailsById(
+        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
         int id,
         CancellationToken cancellationToken)
     {

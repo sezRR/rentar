@@ -5,8 +5,6 @@ using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Application.Users.Commands;
 

@@ -3,12 +3,10 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Infrastructure.Security;
-using System;
 using System.Buffers.Binary;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

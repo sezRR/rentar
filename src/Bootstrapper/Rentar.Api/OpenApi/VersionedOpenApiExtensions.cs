@@ -1,7 +1,4 @@
-using System;
-using System.Linq;
 using Asp.Versioning;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Rentar.Api.OpenApi;
 

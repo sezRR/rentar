@@ -1,10 +1,7 @@
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

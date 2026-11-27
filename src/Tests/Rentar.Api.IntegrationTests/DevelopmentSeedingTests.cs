@@ -12,12 +12,8 @@ using Rentar.Modules.Identity.Presentation.Endpoints.V2;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
 using Rentar.Shared.Infrastructure.Persistence.Seeding;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;
@@ -83,7 +79,7 @@ public class DevelopmentSeedingTests(RentarApiFactory factory) : V2TestBase(fact
         Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/users/{user.Id}",
             new UserRequest("Edited", "Renter", user.Email, "N3wPassw0rd!"))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/cars/{car.Id}",
-            new CarRequest(car.BrandId, car.ColorId, car.ModelYear, 999m, car.Description, car.MinimumFindeksRating))).StatusCode);
+            new CarRequest(car.BrandId, car.ColorId, car.ModelYear, 999m, car.Description!, car.MinimumFindeksRating))).StatusCode);
 
         Factory.Clock.FreezeAt(DateTimeOffset.Now.AddMonths(1));
         await SeedAsync();
@@ -193,7 +189,7 @@ public class DevelopmentSeedingTests(RentarApiFactory factory) : V2TestBase(fact
         return Factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(environment);
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:SeedOnStartup"] = enabled.ToString(),
                 ["Database:MigrateOnStartup"] = migrate.ToString()

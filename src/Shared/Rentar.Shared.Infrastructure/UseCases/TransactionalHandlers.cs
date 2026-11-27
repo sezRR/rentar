@@ -1,8 +1,6 @@
 using Autofac.Features.Decorators;
 using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.UseCases;

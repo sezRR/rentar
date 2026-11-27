@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -8,8 +7,6 @@ using Rentar.Modules.Findeks.Application.Queries;
 using Rentar.Modules.Findeks.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Presentation.Endpoints.V2;
 
@@ -29,7 +26,7 @@ public class CustomerScoresEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<CustomerScoreResponse>, ProblemHttpResult>> Get(
-        IQueryHandler<GetCustomerScoreQuery, CustomerScore> getCustomerScore,
+        IQueryHandler<GetCustomerScoreQuery, CustomerScore?> getCustomerScore,
         int customerId,
         CancellationToken cancellationToken)
     {

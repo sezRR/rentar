@@ -4,5 +4,5 @@ namespace Rentar.Api.IntegrationTests;
 public sealed class CompanyBody
 {
     public int Id { get; init; }
-    public string Name { get; init; }
+    public string? Name { get; init; }
 }

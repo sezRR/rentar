@@ -1,5 +1,4 @@
 using Rentar.Modules.Companies.Domain;
-using System.Collections.Generic;
 
 namespace Rentar.Modules.Companies.Presentation.Endpoints.V2;
 

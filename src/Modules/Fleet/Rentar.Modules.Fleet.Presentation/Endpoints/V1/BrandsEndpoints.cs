@@ -8,9 +8,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
 
@@ -32,7 +29,7 @@ public class BrandsEndpoints : IEndpoint
         return V1Results.Ok((await getBrands.HandleAsync(new GetBrandsQuery(), cancellationToken)).Items, Messages.BrandsListed);
     }
 
-    private static async Task<Ok<V1Response<Brand>>> GetById(IQueryHandler<GetBrandByIdQuery, Brand> getBrandById, int id, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<Brand?>>> GetById(IQueryHandler<GetBrandByIdQuery, Brand?> getBrandById, int id, CancellationToken cancellationToken)
     {
         return V1Results.Ok(await getBrandById.HandleAsync(new GetBrandByIdQuery(id), cancellationToken), null);
     }

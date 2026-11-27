@@ -3,8 +3,6 @@ using Rentar.Modules.Identity.Application.Auth.Commands;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Infrastructure.Persistence.Seeding;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 

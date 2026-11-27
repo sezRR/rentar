@@ -1,7 +1,5 @@
 using Rentar.Api.IntegrationTests.V2;
-using System;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;

@@ -5,8 +5,6 @@ using Rentar.Modules.Rentals.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 

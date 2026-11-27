@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Rentar.Shared.Infrastructure.Persistence.Seeding;
 
 /// <summary>

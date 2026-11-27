@@ -1,5 +1,4 @@
 using Rentar.Modules.Fleet.Domain;
-using System;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 

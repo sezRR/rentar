@@ -11,10 +11,6 @@ using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Persistence;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -76,7 +72,7 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // Only warnings and errors, such as the ones deliberate failures log: the host's lifetime and request
             // information would otherwise bury them. appsettings names Microsoft.Hosting.Lifetime itself, so it is
             // lowered on its own.
-            configuration.AddInMemoryCollection(new Dictionary<string, string>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Logging:LogLevel:Default"] = "Warning",
                 ["Logging:LogLevel:Microsoft.Hosting.Lifetime"] = "Warning"

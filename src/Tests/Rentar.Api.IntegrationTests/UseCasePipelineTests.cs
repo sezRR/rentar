@@ -8,9 +8,6 @@ using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Infrastructure.UseCases;
 using Rentar.Shared.Kernel.Paging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using Xunit;
 
@@ -50,10 +47,10 @@ public class UseCasePipelineTests(RentarApiFactory factory) : IntegrationTestBas
     }
 
     /// <summary>The types from the resolved service down to the handler, each decorator followed into the one it wraps.</summary>
-    private List<Type> ChainOf<TService>()
+    private List<Type> ChainOf<TService>() where TService : notnull
     {
         var chain = new List<Type>();
-        object current = Factory.Services.GetRequiredService<TService>();
+        object? current = Factory.Services.GetRequiredService<TService>();
 
         while (current is not null)
         {

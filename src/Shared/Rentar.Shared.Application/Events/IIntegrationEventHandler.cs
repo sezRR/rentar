@@ -1,7 +1,5 @@
 using JetBrains.Annotations;
 using Rentar.Shared.Kernel.Events;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Application.Events;
 

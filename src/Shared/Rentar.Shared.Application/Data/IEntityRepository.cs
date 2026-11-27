@@ -1,10 +1,6 @@
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Paging;
-using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Application.Data;
 
@@ -19,13 +15,13 @@ public interface IEntityRepository<TEntity> where TEntity : class, IEntity
     /// <summary>
     /// One page of the entities, ordered by their key and continued after it; a <c>null</c> page answers all of them.
     /// </summary>
-    Task<Page<TEntity>> GetPageAsync(PageRequest page, CancellationToken cancellationToken = default);
+    Task<Page<TEntity>> GetPageAsync(PageRequest? page, CancellationToken cancellationToken = default);
 
-    /// <inheritdoc cref="GetPageAsync(PageRequest,CancellationToken)"/>
-    Task<Page<TEntity>> GetPageAsync(Expression<Func<TEntity, bool>> filter, PageRequest page, CancellationToken cancellationToken = default);
+    /// <inheritdoc cref="GetPageAsync(PageRequest?,CancellationToken)"/>
+    Task<Page<TEntity>> GetPageAsync(Expression<Func<TEntity, bool>> filter, PageRequest? page, CancellationToken cancellationToken = default);
 
     /// <summary>The one entity that matches, or <c>null</c>; throws when more than one matches.</summary>
-    Task<TEntity> GetAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default);
+    Task<TEntity?> GetAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default);
 
     Task<bool> AnyAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default);
     Task<int> CountAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default);

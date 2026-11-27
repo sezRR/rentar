@@ -5,8 +5,6 @@ using Rentar.Modules.Payments.Application;
 using Rentar.Modules.Payments.Application.Commands;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Payments.Presentation.Endpoints.V1;
 

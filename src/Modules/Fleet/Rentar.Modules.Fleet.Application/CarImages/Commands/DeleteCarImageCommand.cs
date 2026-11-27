@@ -2,8 +2,6 @@ using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 using Rentar.Shared.Application.Caching;
 using Rentar.Modules.Fleet.Application.Cars;
 

@@ -1,5 +1,4 @@
 using Rentar.Modules.Companies.Domain;
-using System.Linq;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Companies;
@@ -25,11 +24,11 @@ public class CompanyTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void Constructor_RefusesBlankName(string name)
+    public void Constructor_RefusesBlankName(string? name)
     {
         var owner = new Role("Owner", [], isPredefined: true);
 
-        Refused.With(DomainMessages.CompanyNameMissing, () => new Company(name, [owner], ownerUserId: 9, owner));
+        Refused.With(DomainMessages.CompanyNameMissing, () => new Company(name!, [owner], ownerUserId: 9, owner));
     }
 
     [Fact]
@@ -77,11 +76,11 @@ public class CompanyTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void Renamed_RefusesBlankName(string name)
+    public void Renamed_RefusesBlankName(string? name)
     {
         var company = NewCompany();
 
-        Refused.With(DomainMessages.CompanyNameMissing, () => company.Renamed(name));
+        Refused.With(DomainMessages.CompanyNameMissing, () => company.Renamed(name!));
     }
 
     private static Company NewCompany()

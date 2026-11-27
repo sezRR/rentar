@@ -5,13 +5,7 @@ using Rentar.Modules.Customers.Application.Commands;
 using Rentar.Modules.Rentals.Application.Commands;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Infrastructure.Messaging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

@@ -1,7 +1,5 @@
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Payments.Application.Commands;
 

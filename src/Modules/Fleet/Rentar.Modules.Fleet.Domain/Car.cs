@@ -1,7 +1,5 @@
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Exceptions;
-using System;
-using System.Collections.Generic;
 
 namespace Rentar.Modules.Fleet.Domain;
 
@@ -14,10 +12,12 @@ public class Car : IEntity
     public const int DescriptionMinLength = 2;
     public const int MaxImages = 5;
 
+#pragma warning disable CS8618 // EF Core sets every stored value itself, after this runs.
     /// <summary>For EF Core, which sets the stored values itself when it reads a car.</summary>
     private Car()
     {
     }
+#pragma warning restore CS8618
 
     public Car(int brandId, int colorId, int modelYear, decimal dailyPrice, string description, int minimumFindeksRating)
     {
@@ -54,8 +54,9 @@ public class Car : IEntity
     public string Description { get; private init; }
     public int MinimumFindeksRating { get; private init; }
 
-    public Brand Brand { get; private init; }
-    public Color Color { get; private init; }
+    // Navigations EF Core sets only when a query includes them.
+    public Brand Brand { get; private init; } = null!;
+    public Color Color { get; private init; } = null!;
 
     /// <summary>At most <see cref="MaxImages"/>; they are deleted together with the car.</summary>
     public ICollection<CarImage> Images { get; private init; } = [];

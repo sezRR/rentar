@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Rentar.Modules.Fleet.Application.CarImages;
 
 /// <summary>
@@ -25,7 +18,7 @@ public static class ImageFileValidator
 
     public static async Task<bool> IsSupportedImageAsync(FileUpload file, CancellationToken cancellationToken = default)
     {
-        if (file == null || file.Length == 0)
+        if (file.Length == 0)
         {
             return false;
         }

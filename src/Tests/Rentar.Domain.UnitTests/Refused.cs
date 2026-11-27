@@ -1,5 +1,4 @@
 using Rentar.Shared.Kernel.Exceptions;
-using System;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests;

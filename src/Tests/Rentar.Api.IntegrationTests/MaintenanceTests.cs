@@ -3,13 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Rentar.Api.IntegrationTests.V2;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
-using System.Collections.Generic;
 using System.Net;
-using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;
@@ -235,7 +231,7 @@ public class MaintenanceTests(RentarApiFactory factory) : V2TestBase(factory)
     private WebApplicationFactory<Program> WithMaintenanceWindow(string start, string end)
     {
         return Factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-            configuration.AddInMemoryCollection(new Dictionary<string, string>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Maintenance:Enabled"] = "true",
                 ["Maintenance:StartTime"] = start,

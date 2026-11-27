@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Rentar.Shared.Presentation.Endpoints;
 
 /// <summary>
@@ -11,4 +9,4 @@ public sealed record PagedResponse<T>(List<T> Items, PageInfo Page);
 /// Whether more items follow the page, and the cursor that asks for them: pass it as <c>?cursor=</c>. On the last
 /// page <see cref="HasMore"/> is <c>false</c> and <see cref="NextCursor"/> is <c>null</c>.
 /// </summary>
-public sealed record PageInfo(bool HasMore, string NextCursor);
+public sealed record PageInfo(bool HasMore, string? NextCursor);

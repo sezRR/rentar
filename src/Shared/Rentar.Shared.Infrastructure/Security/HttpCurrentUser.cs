@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Rentar.Shared.Application.Security;
-using System.Collections.Generic;
 using System.Security.Claims;
 
 namespace Rentar.Shared.Infrastructure.Security;

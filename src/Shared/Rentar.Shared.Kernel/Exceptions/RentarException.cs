@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Kernel.Exceptions;
 
 /// <summary>

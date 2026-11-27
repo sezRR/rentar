@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Rentar.Api.IntegrationTests.V2;
 using Rentar.Modules.Fleet.Infrastructure.Persistence;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;

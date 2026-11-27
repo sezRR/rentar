@@ -1,5 +1,4 @@
 using Rentar.Modules.Fleet.Domain;
-using System;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Fleet;

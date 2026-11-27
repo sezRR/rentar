@@ -1,9 +1,7 @@
 using Rentar.Modules.Companies.Application;
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Companies.Presentation.Endpoints.V2;
-using System.Linq;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

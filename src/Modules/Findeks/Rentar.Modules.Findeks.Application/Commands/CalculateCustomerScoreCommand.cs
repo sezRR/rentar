@@ -3,8 +3,6 @@ using Rentar.Modules.Findeks.Application.Common.Interfaces;
 using Rentar.Modules.Findeks.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Application.Commands;
 

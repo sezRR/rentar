@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 

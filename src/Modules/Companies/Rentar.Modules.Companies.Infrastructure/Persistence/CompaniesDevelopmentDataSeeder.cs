@@ -5,9 +5,6 @@ using Rentar.Modules.Companies.Application.Employees.Commands;
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Infrastructure.Persistence.Seeding;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 

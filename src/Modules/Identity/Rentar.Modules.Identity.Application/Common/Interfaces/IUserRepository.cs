@@ -1,8 +1,5 @@
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.Data;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Application.Common.Interfaces;
 

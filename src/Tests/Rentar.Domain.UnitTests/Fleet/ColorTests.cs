@@ -19,9 +19,9 @@ public class ColorTests
     [InlineData(" ")]
     [InlineData("  ")]
     [InlineData("R")]
-    public void Constructor_RefusesNameThatIsBlankOrTooShort(string colorName)
+    public void Constructor_RefusesNameThatIsBlankOrTooShort(string? colorName)
     {
-        Refused.With(DomainMessages.ColorNameInvalid, () => new Color(colorName));
+        Refused.With(DomainMessages.ColorNameInvalid, () => new Color(colorName!));
     }
 
     [Fact]

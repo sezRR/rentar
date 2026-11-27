@@ -17,7 +17,7 @@ public sealed class PagedQueryValidator<TQuery> : UseCaseValidator<TQuery> where
     {
         When(q => q.Page is not null, () =>
         {
-            RuleFor(q => q.Page.Size)
+            RuleFor(q => q.Page!.Size)
                 .InclusiveBetween(1, PageRequest.MaxSize)
                 .OverridePropertyName("limit")
                 .WithMessage($"'limit' must be between 1 and {PageRequest.MaxSize}.");

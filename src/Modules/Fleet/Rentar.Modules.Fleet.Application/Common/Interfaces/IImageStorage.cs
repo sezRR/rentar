@@ -1,6 +1,4 @@
 using Rentar.Modules.Fleet.Application.CarImages;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Application.Common.Interfaces;
 

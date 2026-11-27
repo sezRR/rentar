@@ -1,9 +1,6 @@
 using Rentar.Modules.Rentals.Application.Queries;
 using Rentar.Modules.Rentals.Contracts;
 using Rentar.Shared.Application.UseCases;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Application;
 

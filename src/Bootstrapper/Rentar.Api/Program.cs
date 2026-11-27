@@ -1,10 +1,6 @@
 using Asp.Versioning;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Rentar.Api.Observability;
 using Rentar.Api.OpenApi;
 using Rentar.Modules.Companies.Infrastructure;
@@ -70,7 +66,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .AllowAnyHeader()));
 
-builder.Services.AddVersionedOpenApi(1, 2);
+builder.Services.AddVersionedOpenApi([1, 2]);
 builder.Services.AddApiVersioning(options =>
 {
     options.ApiVersionReader = new UrlSegmentApiVersionReader();

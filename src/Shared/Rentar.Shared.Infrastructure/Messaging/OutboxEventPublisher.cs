@@ -1,10 +1,5 @@
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Kernel.Events;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Messaging;

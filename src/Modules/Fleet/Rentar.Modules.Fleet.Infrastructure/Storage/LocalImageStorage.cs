@@ -1,10 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Rentar.Modules.Fleet.Application.CarImages;
-using System;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 
@@ -95,7 +91,7 @@ public class LocalImageStorage(IOptions<ImageStorageOptions> options, IHostEnvir
         }
 
         transaction.TransactionCompleted += (_, e) =>
-            action(e.Transaction.TransactionInformation.Status == TransactionStatus.Committed);
+            action(e.Transaction?.TransactionInformation.Status == TransactionStatus.Committed);
     }
 
     private static string NewFileName(FileUpload file)

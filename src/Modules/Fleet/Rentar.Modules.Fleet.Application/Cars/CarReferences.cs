@@ -1,7 +1,5 @@
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Application.Cars;
 

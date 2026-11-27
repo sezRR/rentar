@@ -1,5 +1,4 @@
 using Rentar.Modules.Fleet.Domain;
-using System;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Fleet;
@@ -36,9 +35,9 @@ public class CarTests
     [InlineData(" ")]
     [InlineData("   ")]
     [InlineData("a")]
-    public void Constructor_RefusesDescriptionThatIsBlankOrTooShort(string description)
+    public void Constructor_RefusesDescriptionThatIsBlankOrTooShort(string? description)
     {
-        Refused.With(DomainMessages.CarDescriptionTooShort, () => NewCar(description: description));
+        Refused.With(DomainMessages.CarDescriptionTooShort, () => NewCar(description: description!));
     }
 
     [Theory]

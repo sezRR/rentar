@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,8 +8,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 
@@ -44,7 +41,7 @@ public class BrandsEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<BrandResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetBrandByIdQuery, Brand> getBrandById,
+        IQueryHandler<GetBrandByIdQuery, Brand?> getBrandById,
         int id,
         CancellationToken cancellationToken)
     {
@@ -63,7 +60,7 @@ public class BrandsEndpoints : IEndpoint
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetBrandByIdQuery, Brand> getBrandById,
+        IQueryHandler<GetBrandByIdQuery, Brand?> getBrandById,
         ICommandHandler<UpdateBrandCommand> updateBrand,
         int id,
         BrandRequest body,
@@ -82,7 +79,7 @@ public class BrandsEndpoints : IEndpoint
     /// Deletes the brand; a brand that cars still have answers 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetBrandByIdQuery, Brand> getBrandById,
+        IQueryHandler<GetBrandByIdQuery, Brand?> getBrandById,
         ICommandHandler<DeleteBrandCommand> deleteBrand,
         int id,
         CancellationToken cancellationToken)

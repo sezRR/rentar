@@ -374,8 +374,10 @@ while one is, so no rental is left pointing at a car that is gone. Calculating a
 `404` when it does not, since the customer is in the path.
 
 - Each module's `Persistence/Configurations` holds an `IEntityTypeConfiguration<T>` per entity that needs more than the
-  conventions, and its context applies them with `ApplyConfigurationsFromAssembly`. Domain projects compile with
-  `<Nullable>annotations</Nullable>`, so a `string` property is a required column and only a `string?` may be `NULL`.
+  conventions, and its context applies them with `ApplyConfigurationsFromAssembly`. Every project compiles with
+  nullable reference types on (`Directory.Build.props`, along with implicit usings), so a `string` property is a
+  required column and only a `string?` may be `NULL`. Navigations EF Core loads are initialized with `null!`, and the
+  private constructor EF Core reads entities through suppresses CS8618, since EF Core sets the stored values after it.
 - Queries follow navigations instead of writing joins, e.g. `car.Brand.BrandName` in `CarRepository`, and
   `u.OperationClaims` reads through the join table. Contexts live for one operation, so queries run without tracking.
 - A handler checks what it needs from stored data before writing, so a request the keys would refuse gets an answer

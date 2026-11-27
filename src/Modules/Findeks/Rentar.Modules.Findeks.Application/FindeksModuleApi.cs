@@ -1,8 +1,6 @@
 using Rentar.Modules.Findeks.Application.Queries;
 using Rentar.Modules.Findeks.Contracts;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Application;
 

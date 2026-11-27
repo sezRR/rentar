@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Rentar.Shared.Application.Security;
 
 /// <summary>

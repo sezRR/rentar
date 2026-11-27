@@ -4,10 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Domain;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Security.Claims;
 
 namespace Rentar.Modules.Identity.Infrastructure.Security;

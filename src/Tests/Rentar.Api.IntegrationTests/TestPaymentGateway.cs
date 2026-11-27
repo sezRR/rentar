@@ -1,6 +1,4 @@
 using Rentar.Modules.Payments.Application.Common.Interfaces;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Api.IntegrationTests;
 

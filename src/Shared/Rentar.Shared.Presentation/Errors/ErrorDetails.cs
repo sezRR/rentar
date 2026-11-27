@@ -1,5 +1,4 @@
 using FluentValidation.Results;
-using System.Collections.Generic;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -16,7 +15,7 @@ public class ErrorDetails
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public string Message { get; set; }
+    public string? Message { get; set; }
     public int StatusCode { get; set; }
 
     public override string ToString()
@@ -28,5 +27,5 @@ public class ErrorDetails
 
 public class ValidationErrorDetails : ErrorDetails
 {
-    public IEnumerable<ValidationFailure> Errors { get; set; }
+    public IEnumerable<ValidationFailure> Errors { get; set; } = [];
 }

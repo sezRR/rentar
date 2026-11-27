@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Rentar.Modules.Companies.Contracts;
 
 /// <param name="UserId">The Identity user employed.</param>

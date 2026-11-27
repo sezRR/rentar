@@ -7,5 +7,5 @@ namespace Rentar.Api.IntegrationTests;
 public sealed class BrandBody
 {
     public int Id { get; init; }
-    public string BrandName { get; init; }
+    public string? BrandName { get; init; }
 }

@@ -2,10 +2,6 @@
 
   <!-- Cross-cutting application concerns shared by module Application layers: use case interfaces, validation, and the attributes that ask for a transaction or a cache. -->
 
-  <PropertyGroup>
-    <Nullable>annotations</Nullable>
-  </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />

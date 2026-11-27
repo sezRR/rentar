@@ -2,10 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 

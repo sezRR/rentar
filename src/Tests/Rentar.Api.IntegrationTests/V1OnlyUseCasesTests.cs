@@ -4,10 +4,8 @@ using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Commands;
 using Rentar.Modules.Rentals.Application.Commands;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;

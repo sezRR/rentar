@@ -1,5 +1,4 @@
 using Rentar.Modules.Companies.Domain;
-using System.Collections.Generic;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Companies;
@@ -37,8 +36,8 @@ public class RoleTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void Constructor_RefusesBlankName(string name)
+    public void Constructor_RefusesBlankName(string? name)
     {
-        Refused.With(DomainMessages.RoleNameMissing, () => new Role(name, [], isPredefined: false));
+        Refused.With(DomainMessages.RoleNameMissing, () => new Role(name!, [], isPredefined: false));
     }
 }

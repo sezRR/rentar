@@ -1,6 +1,4 @@
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Application.Queries;
 

@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Api.IntegrationTests;
 
 /// <summary>

@@ -1,6 +1,3 @@
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Rentar.Modules.Payments.Application.Common.Interfaces;
 
 /// <summary>Whoever actually takes the money. No card data is kept, so today the outcome is simulated.</summary>

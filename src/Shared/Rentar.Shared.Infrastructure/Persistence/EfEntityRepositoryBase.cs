@@ -2,12 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rentar.Shared.Application.Data;
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Paging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 
@@ -25,7 +20,7 @@ public abstract class EfEntityRepositoryBase<TEntity, TContext>(IDbContextFactor
     where TEntity : class, IEntity
     where TContext : DbContext
 {
-    private static PageKey<TEntity> _pageKey;
+    private static PageKey<TEntity>? _pageKey;
 
     protected IDbContextFactory<TContext> ContextFactory { get; } = contextFactory;
 
@@ -41,12 +36,12 @@ public abstract class EfEntityRepositoryBase<TEntity, TContext>(IDbContextFactor
         return await context.Set<TEntity>().Where(filter).ToListAsync(cancellationToken);
     }
 
-    public Task<Page<TEntity>> GetPageAsync(PageRequest page, CancellationToken cancellationToken = default)
+    public Task<Page<TEntity>> GetPageAsync(PageRequest? page, CancellationToken cancellationToken = default)
     {
         return GetPageAsync(_ => true, page, cancellationToken);
     }
 
-    public async Task<Page<TEntity>> GetPageAsync(Expression<Func<TEntity, bool>> filter, PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<Page<TEntity>> GetPageAsync(Expression<Func<TEntity, bool>> filter, PageRequest? page, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Set<TEntity>().Where(filter).ToPageAsync(PageKeyOf(context), page, cancellationToken);
@@ -73,7 +68,7 @@ public abstract class EfEntityRepositoryBase<TEntity, TContext>(IDbContextFactor
         }
     }
 
-    public async Task<TEntity> GetAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default)
+    public async Task<TEntity?> GetAsync(Expression<Func<TEntity, bool>> filter, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Set<TEntity>().SingleOrDefaultAsync(filter, cancellationToken);

@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 /// <summary>How the outbox is delivered, bound from <c>Messaging:Outbox</c>.</summary>

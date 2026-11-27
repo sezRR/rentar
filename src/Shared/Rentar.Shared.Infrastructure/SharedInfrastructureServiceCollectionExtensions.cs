@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Rentar.Shared.Application.Security;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Security;
-using System;
 
 namespace Rentar.Shared.Infrastructure;
 

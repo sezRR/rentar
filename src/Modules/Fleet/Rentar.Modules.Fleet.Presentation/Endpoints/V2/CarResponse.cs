@@ -15,7 +15,7 @@ public sealed record CarResponse(
     decimal DailyPrice,
     string Description,
     int MinimumFindeksRating,
-    string ImagePath)
+    string? ImagePath)
 {
     internal static CarResponse From(CarDetailResponse car)
     {

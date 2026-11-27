@@ -1,5 +1,4 @@
 using Rentar.Modules.Companies.Domain;
-using System.Collections.Generic;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Companies;

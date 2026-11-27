@@ -1,10 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
 
@@ -16,7 +11,8 @@ internal sealed class ModuleMessageStore<TContext>(
     private readonly Lazy<string> _schema = new(() =>
     {
         using var context = contextFactory.CreateDbContext();
-        return context.Model.GetDefaultSchema();
+        return context.Model.GetDefaultSchema()
+            ?? throw new InvalidOperationException($"{typeof(TContext).Name} has no default schema; every module context sets one.");
     });
 
     public string Schema => _schema.Value;

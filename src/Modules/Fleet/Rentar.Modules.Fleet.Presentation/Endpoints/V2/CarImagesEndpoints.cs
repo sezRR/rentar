@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,8 +9,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 
@@ -66,7 +63,7 @@ public class CarImagesEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<CarImageResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
+        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
         int carId,
         int imageId,
         CancellationToken cancellationToken)
@@ -94,7 +91,7 @@ public class CarImagesEndpoints : IEndpoint
     /// Replaces the image's file with the PNG or JPEG sent as the <c>file</c> form field.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Replace(
-        IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
+        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
         ICommandHandler<ReplaceCarImageCommand> replaceCarImage,
         int carId,
         int imageId,
@@ -112,7 +109,7 @@ public class CarImagesEndpoints : IEndpoint
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
+        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
         ICommandHandler<DeleteCarImageCommand> deleteCarImage,
         int carId,
         int imageId,
@@ -143,7 +140,7 @@ public class CarImagesEndpoints : IEndpoint
     /// An image is only found under the car it belongs to.
     /// </summary>
     private static async Task<CarImage?> FindAsync(
-        IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
+        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
         int carId,
         int imageId,
         CancellationToken cancellationToken)

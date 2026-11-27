@@ -2,10 +2,7 @@ using Autofac.Features.Decorators;
 using Microsoft.Extensions.Caching.Hybrid;
 using Rentar.Shared.Application.Caching;
 using Rentar.Shared.Application.UseCases;
-using System.Linq;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.UseCases;

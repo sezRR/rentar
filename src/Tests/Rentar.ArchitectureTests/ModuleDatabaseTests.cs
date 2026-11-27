@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Infrastructure.Persistence;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Xunit;
 
 namespace Rentar.ArchitectureTests;
@@ -119,7 +116,7 @@ public class ModuleDatabaseTests
     {
         // The contexts are only inspected, never opened, but the host refuses to build one without a connection string.
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 [$"ConnectionStrings:{DatabaseConnection.ConnectionStringName}"] = "Host=localhost;Database=rentar"
             })

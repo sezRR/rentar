@@ -1,6 +1,5 @@
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Exceptions;
-using System;
 
 namespace Rentar.Modules.Rentals.Domain;
 
@@ -15,10 +14,12 @@ namespace Rentar.Modules.Rentals.Domain;
 /// </remarks>
 public class Rental : IEntity
 {
+#pragma warning disable CS8618 // EF Core sets every stored value itself, after this runs.
     /// <summary>For EF Core, which sets the stored values itself when it reads a rental.</summary>
     private Rental()
     {
     }
+#pragma warning restore CS8618
 
     /// <summary>A new booking, pending until its payment's outcome confirms or cancels it.</summary>
     /// <param name="car">The car as it is now, kept as the rental's own copy.</param>

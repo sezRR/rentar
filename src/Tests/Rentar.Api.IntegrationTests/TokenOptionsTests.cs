@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Options;
 using Rentar.Modules.Identity.Infrastructure.Security;
-using System;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;

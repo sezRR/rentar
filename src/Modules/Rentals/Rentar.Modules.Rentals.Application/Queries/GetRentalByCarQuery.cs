@@ -1,8 +1,6 @@
 using Rentar.Modules.Rentals.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Application.Queries;
 
@@ -13,9 +11,9 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// </summary>
 public sealed record GetRentalByCarQuery(int CarId);
 
-public sealed class GetRentalByCarQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalByCarQuery, Rental>
+public sealed class GetRentalByCarQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalByCarQuery, Rental?>
 {
-    public Task<Rental> HandleAsync(GetRentalByCarQuery query, CancellationToken cancellationToken = default)
+    public Task<Rental?> HandleAsync(GetRentalByCarQuery query, CancellationToken cancellationToken = default)
     {
         return rentalRepository.GetAsync(r => r.CarId == query.CarId && r.Status != RentalStatus.Cancelled, cancellationToken);
     }

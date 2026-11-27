@@ -1,5 +1,4 @@
 using Microsoft.IdentityModel.JsonWebTokens;
-using System.Collections.Generic;
 using System.Security.Claims;
 
 namespace Rentar.Modules.Identity.Infrastructure.Security;

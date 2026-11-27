@@ -3,8 +3,6 @@ using Rentar.Modules.Findeks.Application.Commands;
 using Rentar.Modules.Findeks.Domain;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Application.EventHandlers;
 

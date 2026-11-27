@@ -1,8 +1,5 @@
 using Rentar.Modules.Identity.Contracts;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application;
 

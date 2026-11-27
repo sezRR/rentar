@@ -7,10 +7,10 @@ namespace Rentar.Modules.Payments.Domain;
 /// </summary>
 public class Payment : IEntity
 {
-    public string CardNumber { get; init; }
-    public string HolderName { get; init; }
-    public string MounthOfExp { get; init; }
-    public string YearOfExp { get; init; }
-    public string CVC { get; init; }
+    public required string CardNumber { get; init; }
+    public required string HolderName { get; init; }
+    public required string MounthOfExp { get; init; }
+    public required string YearOfExp { get; init; }
+    public required string CVC { get; init; }
     public int Amount { get; init; }
 }

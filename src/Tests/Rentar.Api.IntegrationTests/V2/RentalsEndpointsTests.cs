@@ -9,10 +9,7 @@ using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Modules.Rentals.Presentation.Endpoints.V2;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
-using System.Linq;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

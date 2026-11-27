@@ -1,8 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Rentar.Shared.Kernel.Paging;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 
@@ -15,7 +12,7 @@ public static class PagingExtensions
         /// one row past the page, which only says whether more follow. No row is counted or skipped, so a page deep into
         /// the list costs what the first one does. A <c>null</c> page reads every row as one page.
         /// </summary>
-        public async Task<Page<T>> ToPageAsync(PageKey<T> key, PageRequest page, CancellationToken cancellationToken)
+        public async Task<Page<T>> ToPageAsync(PageKey<T> key, PageRequest? page, CancellationToken cancellationToken)
         {
             if (page?.After is { } after)
             {

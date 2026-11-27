@@ -5,8 +5,6 @@ using Rentar.Modules.Findeks.Application;
 using Rentar.Modules.Findeks.Application.Queries;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Findeks.Presentation.Endpoints.V1;
 

@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Rentar.Modules.Customers.Contracts;
 
 /// <summary>
@@ -16,5 +12,5 @@ public interface ICustomersModuleApi
     Task<IReadOnlyList<CustomerSummary>> GetCompanyCustomersAsync(int companyId, CancellationToken cancellationToken = default);
 
     /// <summary>The customer account of the Identity user <paramref name="userId"/>, or <c>null</c> when they have none.</summary>
-    Task<CustomerSummary> GetUserCustomerAsync(int userId, CancellationToken cancellationToken = default);
+    Task<CustomerSummary?> GetUserCustomerAsync(int userId, CancellationToken cancellationToken = default);
 }

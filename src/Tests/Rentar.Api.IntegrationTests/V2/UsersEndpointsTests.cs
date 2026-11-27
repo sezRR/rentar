@@ -2,14 +2,10 @@ using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
-using System;
-using System.Collections.Generic;
 using Microsoft.IdentityModel.JsonWebTokens;
 using System.Globalization;
 using System.Security.Claims;
-using System.Linq;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

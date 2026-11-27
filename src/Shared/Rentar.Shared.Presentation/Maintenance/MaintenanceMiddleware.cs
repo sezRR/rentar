@@ -2,9 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
 using System.Globalization;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Presentation.Maintenance;
 
@@ -39,7 +37,7 @@ public sealed class MaintenanceMiddleware(RequestDelegate next, IOptionsMonitor<
         context.Response.Headers.CacheControl = "no-store";
 
         IResult response = version.IsMappedTo(V1)
-            ? TypedResults.Json(new V1Response<object>(null, false, Message), statusCode: StatusCodes.Status503ServiceUnavailable)
+            ? TypedResults.Json(new V1Response<object?>(null, false, Message), statusCode: StatusCodes.Status503ServiceUnavailable)
             : TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: Message);
 
         await response.ExecuteAsync(context);

@@ -4,12 +4,7 @@ using Rentar.Modules.Fleet.Application.Common.Models;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
 using Rentar.Shared.Kernel.Paging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Persistence;
 
@@ -23,24 +18,24 @@ public class CarRepository(IDbContextFactory<FleetDbContext> contextFactory) : E
         return await ToDetails(context.Cars.Where(filter)).ToListAsync(cancellationToken);
     }
 
-    public Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(PageRequest page, CancellationToken cancellationToken = default)
+    public Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(PageRequest? page, CancellationToken cancellationToken = default)
     {
         return GetCarDetailsPageAsync(_ => true, page, cancellationToken);
     }
 
-    public async Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(Expression<Func<Car, bool>> filter, PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<Page<CarDetailResponse>> GetCarDetailsPageAsync(Expression<Func<Car, bool>> filter, PageRequest? page, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await ToDetails(context.Cars.Where(filter)).ToPageAsync(DetailsKey, page, cancellationToken);
     }
 
-    public async Task<CarDetailResponse> GetCarDetailsByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<CarDetailResponse?> GetCarDetailsByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await ToDetails(context.Cars.Where(car => car.Id == id)).SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Car> GetWithImagesAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Car?> GetWithImagesAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Cars.Include(car => car.Images).SingleOrDefaultAsync(car => car.Id == id, cancellationToken);

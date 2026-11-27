@@ -1,5 +1,4 @@
 using Rentar.Shared.Kernel.Entities;
-using System;
 
 namespace Rentar.Modules.Fleet.Domain;
 
@@ -8,10 +7,12 @@ namespace Rentar.Modules.Fleet.Domain;
 /// </summary>
 public class CarImage : IEntity
 {
+#pragma warning disable CS8618 // EF Core sets every stored value itself, after this runs.
     /// <summary>For EF Core, which sets the stored values itself when it reads an image.</summary>
     private CarImage()
     {
     }
+#pragma warning restore CS8618
 
     internal CarImage(int carId, string imagePath, DateTimeOffset date)
     {
@@ -26,7 +27,8 @@ public class CarImage : IEntity
     /// <summary>When the file was uploaded, in UTC.</summary>
     public DateTimeOffset Date { get; private init; }
 
-    public Car Car { get; private init; }
+    // Navigations EF Core sets only when a query includes them.
+    public Car Car { get; private init; } = null!;
 
     /// <summary>This image, of the same car, with another file uploaded at <paramref name="date"/>.</summary>
     public CarImage WithFile(string imagePath, DateTimeOffset date)

@@ -4,8 +4,6 @@ using Rentar.Shared.Application.Data;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Roles.Queries;
 
@@ -13,7 +11,7 @@ namespace Rentar.Modules.Companies.Application.Roles.Queries;
 /// The company's roles with their permissions, or one page of them, for any of its employees; throws
 /// <see cref="NotFoundException"/> when <see cref="ActorUserId"/> does not work there.
 /// </summary>
-public sealed record GetRolesQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
+public sealed record GetRolesQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery;
 
 public sealed class GetRolesQueryHandler(IEmployeeRepository employeeRepository, IRoleRepository roleRepository) : IQueryHandler<GetRolesQuery, Page<Role>>
 {

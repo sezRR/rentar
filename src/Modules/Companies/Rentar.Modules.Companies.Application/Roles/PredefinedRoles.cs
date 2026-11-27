@@ -1,6 +1,5 @@
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Companies.Domain;
-using System.Collections.Generic;
 
 namespace Rentar.Modules.Companies.Application.Roles;
 

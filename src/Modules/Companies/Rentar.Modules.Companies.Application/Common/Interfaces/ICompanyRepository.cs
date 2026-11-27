@@ -1,7 +1,5 @@
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Application.Data;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Common.Interfaces;
 

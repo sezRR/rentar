@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,8 +8,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 
@@ -44,7 +41,7 @@ public class ColorsEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<ColorResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetColorByIdQuery, Color> getColorById,
+        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
         int id,
         CancellationToken cancellationToken)
     {
@@ -63,7 +60,7 @@ public class ColorsEndpoints : IEndpoint
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetColorByIdQuery, Color> getColorById,
+        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
         ICommandHandler<UpdateColorCommand> updateColor,
         int id,
         ColorRequest body,
@@ -82,7 +79,7 @@ public class ColorsEndpoints : IEndpoint
     /// Deletes the color; a color that cars still have answers 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetColorByIdQuery, Color> getColorById,
+        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
         ICommandHandler<DeleteColorCommand> deleteColor,
         int id,
         CancellationToken cancellationToken)

@@ -7,9 +7,6 @@ using Rentar.Api.IntegrationTests.V2;
 using Rentar.Modules.Customers.Application.Commands;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Modules.Rentals.Infrastructure.Persistence;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;

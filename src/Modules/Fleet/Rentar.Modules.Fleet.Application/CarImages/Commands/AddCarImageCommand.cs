@@ -3,9 +3,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Rentar.Shared.Application.Caching;
 using Rentar.Modules.Fleet.Application.Cars;
 
@@ -17,7 +14,7 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the car already has the most images it may have or the file is not a PNG
 /// or JPEG.
 /// </summary>
-public sealed record AddCarImageCommand(int CarId, FileUpload File);
+public sealed record AddCarImageCommand(int CarId, FileUpload? File);
 
 public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<AddCarImageCommand, CarImage>
@@ -37,14 +34,14 @@ public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICar
         car.EnsureRoomForImage();
 
         // Adding without a file falls back to the default image.
-        if (command.File != null && !await ImageFileValidator.IsSupportedImageAsync(command.File, cancellationToken))
+        if (command.File is { } file && !await ImageFileValidator.IsSupportedImageAsync(file, cancellationToken))
         {
             throw new BusinessRuleException(Messages.CarImageInvalidFile);
         }
 
-        var imagePath = command.File == null
-            ? IImageStorage.DefaultImageName
-            : await imageStorage.SaveAsync(command.File, cancellationToken);
+        var imagePath = command.File is { } upload
+            ? await imageStorage.SaveAsync(upload, cancellationToken)
+            : IImageStorage.DefaultImageName;
 
         var carImage = car.NewImage(imagePath, timeProvider.GetUtcNow());
 

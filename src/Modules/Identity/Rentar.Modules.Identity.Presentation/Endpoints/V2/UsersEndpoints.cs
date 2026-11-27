@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,8 +9,6 @@ using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Presentation.Endpoints.V2;
 
@@ -54,7 +51,7 @@ public class UsersEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetUserByIdQuery, User> getUserById,
+        IQueryHandler<GetUserByIdQuery, User?> getUserById,
         int id,
         CancellationToken cancellationToken)
     {
@@ -82,7 +79,7 @@ public class UsersEndpoints : IEndpoint
     /// Replaces the user; an email another user already has answers 409. Whether the user is active stays as it is.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetUserByIdQuery, User> getUserById,
+        IQueryHandler<GetUserByIdQuery, User?> getUserById,
         ICommandHandler<UpdateUserCommand, User> updateUser,
         int id,
         UserRequest body,
@@ -105,7 +102,7 @@ public class UsersEndpoints : IEndpoint
     /// that company would be left without anyone able to run it. Deactivating an inactive user changes nothing.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Deactivate(
-        IQueryHandler<GetUserByIdQuery, User> getUserById,
+        IQueryHandler<GetUserByIdQuery, User?> getUserById,
         ICommandHandler<DeactivateUserCommand> deactivateUser,
         int id,
         CancellationToken cancellationToken)

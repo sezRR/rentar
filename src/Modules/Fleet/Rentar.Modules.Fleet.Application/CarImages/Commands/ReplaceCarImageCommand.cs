@@ -2,9 +2,6 @@ using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Rentar.Shared.Application.Caching;
 using Rentar.Modules.Fleet.Application.Cars;
 
@@ -15,7 +12,7 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the file is missing or not a PNG or JPEG, and
 /// <see cref="NotFoundException"/> when there is no such image.
 /// </summary>
-public sealed record ReplaceCarImageCommand(int Id, FileUpload File);
+public sealed record ReplaceCarImageCommand(int Id, FileUpload? File);
 
 public sealed class ReplaceCarImageCommandHandler(ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<ReplaceCarImageCommand>
@@ -24,7 +21,7 @@ public sealed class ReplaceCarImageCommandHandler(ICarImageRepository carImageRe
     [Transactional]
     public async Task HandleAsync(ReplaceCarImageCommand command, CancellationToken cancellationToken = default)
     {
-        if (!await ImageFileValidator.IsSupportedImageAsync(command.File, cancellationToken))
+        if (command.File is not { } file || !await ImageFileValidator.IsSupportedImageAsync(file, cancellationToken))
         {
             throw new BusinessRuleException(Messages.CarImageInvalidFile);
         }
@@ -33,7 +30,7 @@ public sealed class ReplaceCarImageCommandHandler(ICarImageRepository carImageRe
         var existing = await carImageRepository.GetAsync(c => c.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(Messages.CarImageNotFound);
 
-        var imagePath = await imageStorage.ReplaceAsync(command.File, existing.ImagePath, cancellationToken);
+        var imagePath = await imageStorage.ReplaceAsync(file, existing.ImagePath, cancellationToken);
 
         await carImageRepository.UpdateAsync(existing.WithFile(imagePath, timeProvider.GetUtcNow()), cancellationToken);
     }

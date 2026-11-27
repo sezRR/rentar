@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 /// <summary>
@@ -12,7 +10,7 @@ public sealed class InboxMessage
     public Guid MessageId { get; init; }
 
     /// <summary>The full name of the event handler's type.</summary>
-    public string Handler { get; init; }
+    public required string Handler { get; init; }
 
     public DateTimeOffset ProcessedOn { get; init; }
 }

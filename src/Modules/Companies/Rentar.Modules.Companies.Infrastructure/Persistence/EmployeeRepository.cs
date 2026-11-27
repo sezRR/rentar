@@ -3,10 +3,6 @@ using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
 using Rentar.Shared.Kernel.Paging;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
@@ -21,7 +17,7 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
         return (await GetPageByCompanyAsync(companyId, null, cancellationToken)).Items;
     }
 
-    public async Task<Page<Employee>> GetPageByCompanyAsync(int companyId, PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<Page<Employee>> GetPageByCompanyAsync(int companyId, PageRequest? page, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -32,7 +28,7 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
             .ToPageAsync(JoinOrder, page, cancellationToken);
     }
 
-    public async Task<Employee> GetByUserAsync(int companyId, int userId, CancellationToken cancellationToken = default)
+    public async Task<Employee?> GetByUserAsync(int companyId, int userId, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 

@@ -1,7 +1,6 @@
 using Rentar.Modules.Fleet.Application;
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using System.Net;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

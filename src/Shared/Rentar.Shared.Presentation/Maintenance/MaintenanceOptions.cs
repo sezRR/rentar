@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Presentation.Maintenance;
 
 /// <summary>A daily maintenance window in server-local time, including windows that cross midnight.</summary>

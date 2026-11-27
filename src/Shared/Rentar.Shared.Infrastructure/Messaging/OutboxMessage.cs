@@ -1,5 +1,3 @@
-using System;
-
 namespace Rentar.Shared.Infrastructure.Messaging;
 
 /// <summary>
@@ -15,10 +13,10 @@ public sealed class OutboxMessage
     /// <summary>
     /// The full name of the event's type, e.g. <c>Rentar.Modules.Companies.Contracts.Events.EmployeeRemovedEvent</c>.
     /// </summary>
-    public string Type { get; init; }
+    public required string Type { get; init; }
 
     /// <summary>The event as JSON.</summary>
-    public string Content { get; init; }
+    public required string Content { get; init; }
 
     public DateTimeOffset OccurredOn { get; init; }
 

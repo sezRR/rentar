@@ -1,5 +1,4 @@
 using Rentar.Modules.Rentals.Domain;
-using System;
 
 namespace Rentar.Modules.Rentals.Presentation.Endpoints.V2;
 
@@ -48,7 +47,7 @@ public sealed record RentalCarResponse(int BrandId, string BrandName, int ColorI
 /// The customer's user and company as they were when the rental was booked; the company fields are <c>null</c> for a
 /// customer with no company.
 /// </summary>
-public sealed record RentalCustomerResponse(string FirstName, string LastName, int? CompanyId, string CompanyName)
+public sealed record RentalCustomerResponse(string FirstName, string LastName, int? CompanyId, string? CompanyName)
 {
     internal static RentalCustomerResponse From(RentalCustomerSnapshot customer)
     {

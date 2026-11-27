@@ -2,13 +2,8 @@ using Rentar.Modules.Companies.Application;
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Companies.Presentation.Endpoints.V2;
 using Rentar.Modules.Customers.Application.Commands;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;

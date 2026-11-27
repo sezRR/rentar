@@ -1,4 +1,3 @@
-#nullable enable
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,8 +9,6 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 
@@ -62,7 +59,7 @@ public class CarsEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<CarResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse> getCarDetailsById,
+        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
         int id,
         CancellationToken cancellationToken)
     {
@@ -75,7 +72,7 @@ public class CarsEndpoints : IEndpoint
     /// </summary>
     private static async Task<Created<CarResponse>> Create(
         ICommandHandler<CreateCarCommand, Car> createCar,
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse> getCarDetailsById,
+        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
         HttpRequest request,
         CarRequest body,
         CancellationToken cancellationToken)
@@ -84,15 +81,16 @@ public class CarsEndpoints : IEndpoint
             new CreateCarCommand(body.BrandId, body.ColorId, body.ModelYear, body.DailyPrice, body.Description, body.MinimumFindeksRating),
             cancellationToken);
 
+        // Stored just now, so its details are there.
         var created = await getCarDetailsById.HandleAsync(new GetCarDetailsByIdQuery(car.Id), cancellationToken);
-        return RestResults.Created(request, car.Id, CarResponse.From(created));
+        return RestResults.Created(request, car.Id, CarResponse.From(created!));
     }
 
     /// <summary>
     /// Replaces the car; a brand or color that is not stored answers 400.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetCarByIdQuery, Car> getCarById,
+        IQueryHandler<GetCarByIdQuery, Car?> getCarById,
         ICommandHandler<UpdateCarCommand> updateCar,
         int id,
         CarRequest body,
@@ -113,7 +111,7 @@ public class CarsEndpoints : IEndpoint
     /// Deletes the car together with its images and their files; a car that has rentals answers 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetCarByIdQuery, Car> getCarById,
+        IQueryHandler<GetCarByIdQuery, Car?> getCarById,
         ICommandHandler<DeleteCarCommand> deleteCar,
         int id,
         CancellationToken cancellationToken)

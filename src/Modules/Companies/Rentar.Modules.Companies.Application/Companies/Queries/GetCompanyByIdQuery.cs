@@ -2,8 +2,6 @@ using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Companies.Queries;
 

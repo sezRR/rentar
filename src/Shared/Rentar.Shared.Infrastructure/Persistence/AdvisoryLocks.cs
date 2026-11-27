@@ -1,8 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Persistence;

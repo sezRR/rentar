@@ -1,7 +1,5 @@
 using Rentar.Shared.Kernel.Entities;
 using Rentar.Shared.Kernel.Exceptions;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Rentar.Modules.Companies.Domain;
 
@@ -12,10 +10,12 @@ namespace Rentar.Modules.Companies.Domain;
 /// </summary>
 public class Employee : IEntity
 {
+#pragma warning disable CS8618 // EF Core sets every stored value itself, after this runs.
     /// <summary>For EF Core, which sets the stored values itself when it reads an employee.</summary>
     private Employee()
     {
     }
+#pragma warning restore CS8618
 
     public Employee(int companyId, int userId, IEnumerable<Role> roles)
     {
@@ -42,7 +42,8 @@ public class Employee : IEntity
     /// <summary>Id of the Identity user; a reference across modules, so not a foreign key, but indexed like one.</summary>
     public int UserId { get; private init; }
 
-    public Company Company { get; private init; }
+    // Navigations EF Core sets only when a query includes them.
+    public Company Company { get; private init; } = null!;
 
     /// <summary>Roles of the same company, granted through <see cref="EmployeeRole"/>.</summary>
     public ICollection<Role> Roles { get; private init; } = [];

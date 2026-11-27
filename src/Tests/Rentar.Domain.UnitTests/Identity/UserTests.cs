@@ -28,9 +28,9 @@ public class UserTests
     [InlineData("Ada", null)]
     [InlineData("Ada", "")]
     [InlineData("Ada", "  ")]
-    public void Constructor_RefusesBlankFirstOrLastName(string firstName, string lastName)
+    public void Constructor_RefusesBlankFirstOrLastName(string? firstName, string? lastName)
     {
-        Refused.With(DomainMessages.UserNameMissing, () => NewUser(firstName, lastName));
+        Refused.With(DomainMessages.UserNameMissing, () => NewUser(firstName!, lastName!));
     }
 
     [Theory]
@@ -51,9 +51,9 @@ public class UserTests
     [InlineData("user@")]
     [InlineData("user@@example.com")]
     [InlineData("user@example@com")]
-    public void Constructor_RefusesEmailThatIsNotAnAddress(string email)
+    public void Constructor_RefusesEmailThatIsNotAnAddress(string? email)
     {
-        Refused.With(DomainMessages.UserEmailInvalid, () => NewUser(email: email));
+        Refused.With(DomainMessages.UserEmailInvalid, () => NewUser(email: email!));
     }
 
     [Fact]

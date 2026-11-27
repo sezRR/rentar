@@ -1,7 +1,4 @@
 using Rentar.Shared.Kernel.Events;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
 

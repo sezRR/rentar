@@ -8,14 +8,8 @@ using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Threading.Tasks;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Xunit;
 
@@ -186,7 +180,7 @@ public abstract class V2TestBase(RentarApiFactory factory) : IntegrationTestBase
     /// <summary>
     /// Asserts an RFC 9457 problem response with the given status and, when one is given, detail.
     /// </summary>
-    protected static async Task<ProblemDetails> AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string detail = null)
+    protected static async Task<ProblemDetails> AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string? detail = null)
     {
         Assert.Equal(status, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

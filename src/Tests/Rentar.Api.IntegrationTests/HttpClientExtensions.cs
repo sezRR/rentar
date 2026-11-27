@@ -1,10 +1,7 @@
 using Rentar.Shared.Presentation.Endpoints;
-using System.Collections.Generic;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests;
@@ -57,7 +54,7 @@ public static class HttpClientExtensions
         public async Task<T> ReadAsAsync<T>()
         {
             var json = await response.ReadTextAsync();
-            return JsonSerializer.Deserialize<T>(json, Options);
+            return JsonSerializer.Deserialize<T>(json, Options)!;
         }
 
         /// <summary>The items of one page of a v2 list, which answers <c>{ items, page: { hasMore, nextCursor } }</c>.</summary>

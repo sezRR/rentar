@@ -3,13 +3,7 @@ using Rentar.Modules.Fleet.Application;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using Rentar.Modules.Rentals.Application.Commands;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace Rentar.Api.IntegrationTests.V2;
@@ -300,7 +294,7 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         return (listed.BrandName, listed.ColorName);
     }
 
-    private async Task<string> ImagePathOfAsync(CarResponse car)
+    private async Task<string?> ImagePathOfAsync(CarResponse car)
     {
         return (await InBrandListAsync(car)).ImagePath;
     }

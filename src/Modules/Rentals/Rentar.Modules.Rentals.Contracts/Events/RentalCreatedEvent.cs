@@ -1,5 +1,4 @@
 using Rentar.Shared.Kernel.Events;
-using System;
 
 namespace Rentar.Modules.Rentals.Contracts.Events;
 

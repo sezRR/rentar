@@ -5,9 +5,6 @@ using Rentar.Shared.Application.Transactions;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Infrastructure.Modules;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using Xunit;
 
@@ -178,7 +175,7 @@ public class UseCaseTests
         var missing = ApplicationLayers()
             .SelectMany(ValidatorsIn)
             .Select(ValidatedUseCaseOf)
-            .Where(useCase => useCase != null)
+            .OfType<Type>()
             .Select(useCase => typeof(IValidator<>).MakeGenericType(useCase))
             .Where(service => !ModuleContainer.Value.IsRegistered(service))
             .Select(service => service.ToString());
@@ -246,7 +243,7 @@ public class UseCaseTests
     /// <summary>
     /// The <c>TUseCase</c> of the <see cref="UseCaseValidator{TUseCase}"/> the validator derives from, or <c>null</c>.
     /// </summary>
-    private static Type ValidatedUseCaseOf(Type validator)
+    private static Type? ValidatedUseCaseOf(Type validator)
     {
         for (var type = validator.BaseType; type is not null; type = type.BaseType)
         {

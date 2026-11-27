@@ -10,11 +10,7 @@ using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
 
@@ -39,8 +35,8 @@ public class CarImagesEndpoints : IEndpoint
         return V1Results.Ok((await getCarImages.HandleAsync(new GetCarImagesQuery(), cancellationToken)).Items, null);
     }
 
-    private static async Task<Ok<V1Response<CarImage>>> GetById(
-        IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
+    private static async Task<Ok<V1Response<CarImage?>>> GetById(
+        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
         int id,
         CancellationToken cancellationToken)
     {
@@ -57,8 +53,10 @@ public class CarImagesEndpoints : IEndpoint
 
     private static async Task<Ok<V1Response>> Add(
         ICommandHandler<AddCarImageCommand, CarImage> addCarImage,
-        [FromForm(Name = "carId")] string carId,
-        [FromForm(Name = "file")] IFormFile file,
+        // Optional, as v1 has always had them: a missing car id reads as 0, which no car has, and a missing file adds
+        // the default image.
+        [FromForm(Name = "carId")] string? carId,
+        [FromForm(Name = "file")] IFormFile? file,
         CancellationToken cancellationToken)
     {
         await addCarImage.HandleAsync(new AddCarImageCommand(Convert.ToInt32(carId, CultureInfo.InvariantCulture), ToUpload(file)), cancellationToken);
@@ -67,7 +65,7 @@ public class CarImagesEndpoints : IEndpoint
 
     private static async Task<Ok<V1Response>> Update(
         ICommandHandler<ReplaceCarImageCommand> replaceCarImage,
-        [FromForm(Name = "objectFile")] IFormFile objectFile,
+        [FromForm(Name = "objectFile")] IFormFile? objectFile,
         [FromForm(Name = "carImage")] CarImageForm carImage,
         CancellationToken cancellationToken)
     {
@@ -93,7 +91,7 @@ public class CarImagesEndpoints : IEndpoint
         return V1Results.Ok(null);
     }
 
-    private static FileUpload ToUpload(IFormFile file)
+    private static FileUpload? ToUpload(IFormFile? file)
     {
         return file == null ? null : new FileUpload(file.FileName, file.Length, file.OpenReadStream);
     }

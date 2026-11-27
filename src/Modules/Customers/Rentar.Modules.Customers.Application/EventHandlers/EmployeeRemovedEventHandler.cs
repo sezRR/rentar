@@ -2,8 +2,6 @@ using Rentar.Modules.Companies.Contracts.Events;
 using Rentar.Modules.Customers.Application.Commands;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Rentar.Modules.Customers.Application.EventHandlers;
 

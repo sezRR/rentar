@@ -1,6 +1,4 @@
 using Rentar.Modules.Rentals.Domain;
-using System;
-using System.Linq;
 using Xunit;
 
 namespace Rentar.Domain.UnitTests.Rentals;
@@ -78,13 +76,13 @@ public class RentalTests
     [Fact]
     public void Constructor_RefusesMissingCar()
     {
-        Assert.Throws<ArgumentNullException>(() => new Rental(3, 4, RentDate, ReturnDate, null, Customer, DailyPrice));
+        Assert.Throws<ArgumentNullException>(() => new Rental(3, 4, RentDate, ReturnDate, null!, Customer, DailyPrice));
     }
 
     [Fact]
     public void Constructor_RefusesMissingCustomer()
     {
-        Assert.Throws<ArgumentNullException>(() => new Rental(3, 4, RentDate, ReturnDate, Car, null, DailyPrice));
+        Assert.Throws<ArgumentNullException>(() => new Rental(3, 4, RentDate, ReturnDate, Car, null!, DailyPrice));
     }
 
     [Theory]
