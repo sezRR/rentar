@@ -19,7 +19,7 @@ namespace Rentar.Shared.Presentation.Errors;
 /// Turns an exception thrown while handling a request into its response. From v2 on that is an RFC 9457 problem;
 /// v1 keeps the bodies it has always sent. Unexpected exceptions never reveal anything about themselves.
 /// </summary>
-public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     private static readonly ApiVersion V1 = new(1, 0);
 
@@ -28,7 +28,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         // Refused requests are expected; anything else is a bug, and the response says nothing about it, so it is logged here.
         if (exception is not (RentarException or ValidationException))
         {
-            logger.LogError(exception, "Unhandled exception while processing {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+            LogUnhandled(exception, httpContext.Request.Method, httpContext.Request.Path);
         }
 
         var response = IsV1(httpContext) ? ToV1Response(exception) : ToProblem(exception);
@@ -110,4 +110,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             .GroupBy(failure => JsonNamingPolicy.CamelCase.ConvertName(failure.PropertyName))
             .ToDictionary(group => group.Key, group => group.Select(failure => failure.ErrorMessage).ToArray());
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing {Method} {Path}")]
+    private partial void LogUnhandled(Exception exception, string method, PathString path);
 }

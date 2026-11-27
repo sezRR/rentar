@@ -18,7 +18,7 @@ namespace Rentar.Shared.Infrastructure.Messaging;
 /// with the inbox entry that records it, so a handler that fails leaves nothing behind and is tried again with the
 /// next delivery, while the ones that succeeded are skipped then.
 /// </summary>
-public sealed class IntegrationEventDispatcher(
+public sealed partial class IntegrationEventDispatcher(
     IServiceProvider serviceProvider,
     IEnumerable<IModuleMessageStore> stores,
     TimeProvider timeProvider,
@@ -59,7 +59,7 @@ public sealed class IntegrationEventDispatcher(
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                logger.LogWarning(exception, "{Handler} failed to handle {Event} {MessageId}", handlerName, eventType.Name, messageId);
+                LogHandlerFailed(exception, handlerName, eventType.Name, messageId);
                 failures.Add(exception);
             }
         }
@@ -75,4 +75,7 @@ public sealed class IntegrationEventDispatcher(
     {
         return ((IIntegrationEventHandler<TEvent>)handler).HandleAsync((TEvent)integrationEvent, cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Handler} failed to handle {Event} {MessageId}")]
+    private partial void LogHandlerFailed(Exception exception, string handler, string @event, Guid messageId);
 }

@@ -39,6 +39,8 @@ dotnet run --project src/Bootstrapper/Rentar.Api
 Connection string lives in `src/Bootstrapper/Rentar.Api/appsettings.json` under `ConnectionStrings:RentarDb`, and can be
 overridden with the `ConnectionStrings__RentarDb` environment variable. A host with neither refuses to start. Only
 `dotnet ef` falls back to the docker-compose defaults when it finds no connection string.
+The browser origins CORS allows are listed under `Cors:AllowedOrigins` (the Angular dev server,
+`http://localhost:4200`, by default).
 
 **Development sample data**
 

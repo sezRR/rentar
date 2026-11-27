@@ -17,7 +17,7 @@ namespace Rentar.Shared.Infrastructure.Messaging;
 /// Messages of one module go out in the order they were published, but a failed message does not hold back the ones
 /// after it. Should two processes deliver the same message, the subscribers' inboxes keep it from being handled twice.
 /// </remarks>
-public sealed class OutboxProcessor(
+public sealed partial class OutboxProcessor(
     IEnumerable<IModuleMessageStore> stores,
     IntegrationEventSerializer serializer,
     IEventBus eventBus,
@@ -70,11 +70,11 @@ public sealed class OutboxProcessor(
 
         if (attempts >= settings.MaxAttempts)
         {
-            logger.LogError(exception, "Giving up on {Type} {MessageId} in {Schema} after {Attempts} attempts", message.Type, message.Id, store.Schema, attempts);
+            LogGivingUp(exception, message.Type, message.Id, store.Schema, attempts);
         }
         else
         {
-            logger.LogWarning("Delivering {Type} {MessageId} in {Schema} failed; retrying in {Delay}", message.Type, message.Id, store.Schema, delay);
+            LogRetrying(message.Type, message.Id, store.Schema, delay);
         }
 
         await store.RecordFailureAsync(
@@ -84,4 +84,10 @@ public sealed class OutboxProcessor(
             error.Length > MaxErrorLength ? error[..MaxErrorLength] : error,
             cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Giving up on {Type} {MessageId} in {Schema} after {Attempts} attempts")]
+    private partial void LogGivingUp(Exception exception, string type, Guid messageId, string schema, int attempts);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Delivering {Type} {MessageId} in {Schema} failed; retrying in {Delay}")]
+    private partial void LogRetrying(string type, Guid messageId, string schema, TimeSpan delay);
 }

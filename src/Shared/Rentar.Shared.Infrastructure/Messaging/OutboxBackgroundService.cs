@@ -11,7 +11,7 @@ namespace Rentar.Shared.Infrastructure.Messaging;
 /// Delivers the outboxes whenever an event was committed, and every <see cref="OutboxOptions.PollingInterval"/> for
 /// retries and for events committed by another process.
 /// </summary>
-public sealed class OutboxBackgroundService(
+public sealed partial class OutboxBackgroundService(
     OutboxProcessor processor,
     OutboxSignal signal,
     IOptions<OutboxOptions> options,
@@ -36,7 +36,7 @@ public sealed class OutboxBackgroundService(
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 // E.g. the database is not reachable, or not migrated yet; the next pass tries again.
-                logger.LogError(exception, "Delivering the outboxes failed");
+                LogDeliveryFailed(exception);
             }
 
             try
@@ -51,4 +51,7 @@ public sealed class OutboxBackgroundService(
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Delivering the outboxes failed")]
+    private partial void LogDeliveryFailed(Exception exception);
 }

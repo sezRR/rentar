@@ -63,7 +63,11 @@ builder.Host
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddCors();
+// The browser apps allowed to call the API, e.g. the Angular dev server.
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyHeader()));
+
 builder.Services.AddVersionedOpenApi(1, 2);
 builder.Services.AddApiVersioning(options =>
 {
@@ -87,7 +91,6 @@ await app.Services.SeedDevelopmentDataAsync(app.Lifetime.ApplicationStopping);
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseDeveloperExceptionPage();
     app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference("/docs", options => options
             .AddDocument("v2", "Rentar API v2", isDefault: true)
@@ -97,7 +100,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseApiErrorHandling();
 
-app.UseCors(cors => cors.WithOrigins("http://localhost:4200").AllowAnyHeader());
+app.UseCors();
 
 app.UseStaticFiles();
 

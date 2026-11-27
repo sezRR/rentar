@@ -11,7 +11,7 @@ using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Persistence.Seeding;
 
-public static class DevelopmentSeedingExtensions
+public static partial class DevelopmentSeedingExtensions
 {
     extension(IServiceProvider services)
     {
@@ -53,8 +53,11 @@ public static class DevelopmentSeedingExtensions
                 transaction.Complete();
             }
 
-            services.GetRequiredService<ILoggerFactory>().CreateLogger("DevelopmentSeeding")
-                .LogInformation("Development demo data is ready ({Modules} modules). Existing records were preserved.", seeders.Count);
+            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DevelopmentSeeding");
+            LogSeeded(logger, seeders.Count);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Development demo data is ready ({Modules} modules). Existing records were preserved.")]
+    private static partial void LogSeeded(ILogger logger, int modules);
 }
