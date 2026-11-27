@@ -73,6 +73,9 @@ builder.Services.AddApiVersioning(options =>
 
 var app = builder.Build();
 
+// Refuses to start without a connection string, instead of failing on the first query.
+_ = DatabaseConnection.Resolve(app.Configuration);
+
 ServiceTool.Initialize(app.Services);
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))

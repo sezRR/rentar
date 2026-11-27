@@ -21,7 +21,8 @@ public static class RestResults
     /// </summary>
     public static Ok<PagedResponse<T>> Paged<T>(Page<T> page)
     {
-        return TypedResults.Ok(PagedResponse<T>.From(page));
+        var nextCursor = page.NextAfter is { } after ? PageCursor.Encode(after) : null;
+        return TypedResults.Ok(new PagedResponse<T>(page.Items, new PageInfo(page.HasMore, nextCursor)));
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 using Rentar.Modules.Fleet.Application;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
-using Rentar.Modules.Fleet.Domain;
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using Rentar.Modules.Rentals.Application.Commands;
 using System;

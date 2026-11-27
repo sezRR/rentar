@@ -8,23 +8,25 @@ namespace Rentar.Modules.Companies.Application;
 
 internal static class IdentityUsers
 {
-    /// <summary>
-    /// The user, asked of the Identity module since no foreign key guards the reference; throws
-    /// <see cref="BusinessRuleException"/> when Identity does not know the user or holds it as inactive.
-    /// </summary>
-    public static async Task<UserSummary> RequireActiveUserAsync(
-        this IIdentityModuleApi identityModule,
-        int userId,
-        CancellationToken cancellationToken)
+    extension(IIdentityModuleApi identityModule)
     {
-        var user = (await identityModule.GetUsersAsync([userId], cancellationToken)).SingleOrDefault()
-            ?? throw new BusinessRuleException(Messages.UserNotFound);
-
-        if (!user.IsActive)
+        /// <summary>
+        /// The user, asked of the Identity module since no foreign key guards the reference; throws
+        /// <see cref="BusinessRuleException"/> when Identity does not know the user or holds it as inactive.
+        /// </summary>
+        public async Task<UserSummary> RequireActiveUserAsync(
+            int userId,
+            CancellationToken cancellationToken)
         {
-            throw new BusinessRuleException(Messages.UserNotActive);
-        }
+            var user = (await identityModule.GetUsersAsync([userId], cancellationToken)).SingleOrDefault()
+                ?? throw new BusinessRuleException(Messages.UserNotFound);
 
-        return user;
+            if (!user.IsActive)
+            {
+                throw new BusinessRuleException(Messages.UserNotActive);
+            }
+
+            return user;
+        }
     }
 }

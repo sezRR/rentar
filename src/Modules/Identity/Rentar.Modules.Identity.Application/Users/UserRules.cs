@@ -9,18 +9,21 @@ namespace Rentar.Modules.Identity.Application.Users;
 /// </summary>
 internal static class UserRules
 {
-    public static IRuleBuilderOptions<T, string> ValidName<T>(this IRuleBuilder<T, string> rule)
+    extension<T>(IRuleBuilder<T, string> rule)
     {
-        return rule.NotEmpty();
-    }
+        public IRuleBuilderOptions<T, string> ValidName()
+        {
+            return rule.NotEmpty();
+        }
 
-    public static IRuleBuilderOptions<T, string> ValidEmail<T>(this IRuleBuilder<T, string> rule)
-    {
-        return rule.NotEmpty().EmailAddress();
-    }
+        public IRuleBuilderOptions<T, string> ValidEmail()
+        {
+            return rule.NotEmpty().EmailAddress();
+        }
 
-    public static IRuleBuilderOptions<T, string> ValidPassword<T>(this IRuleBuilder<T, string> rule)
-    {
-        return rule.NotEmpty();
+        public IRuleBuilderOptions<T, string> ValidPassword()
+        {
+            return rule.NotEmpty();
+        }
     }
 }

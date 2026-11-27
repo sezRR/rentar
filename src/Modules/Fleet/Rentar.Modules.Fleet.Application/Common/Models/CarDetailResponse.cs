@@ -1,16 +1,19 @@
 namespace Rentar.Modules.Fleet.Application.Common.Models;
 
-public class CarDetailResponse
+public sealed record CarDetailResponse
 {
-    public int Id { get; set; }
-    public int CarId { get; set; }
-    public int BrandId { get; set; }
-    public string BrandName { get; set; }
-    public int ColorId { get; set; }
-    public string ColorName { get; set; }
-    public int ModelYear { get; set; }
-    public string Description { get; set; }
-    public decimal DailyPrice { get; set; }
-    public int MinimumFindeksRating { get; set; }
-    public string ImagePath { get; set; }
+    public int Id { get; init; }
+
+    /// <summary>The same value as <see cref="Id"/>: v1 clients read a car's id from both fields.</summary>
+    public int CarId => Id;
+
+    public int BrandId { get; init; }
+    public string BrandName { get; init; }
+    public int ColorId { get; init; }
+    public string ColorName { get; init; }
+    public int ModelYear { get; init; }
+    public string Description { get; init; }
+    public decimal DailyPrice { get; init; }
+    public int MinimumFindeksRating { get; init; }
+    public string ImagePath { get; init; }
 }

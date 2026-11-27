@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Asp.Versioning;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,25 +7,28 @@ namespace Rentar.Api.OpenApi;
 
 public static class VersionedOpenApiExtensions
 {
-    /// <summary>
-    /// Adds one OpenAPI document per major API version, named <c>v{major}</c>, holding only that version's endpoints.
-    /// </summary>
-    public static IServiceCollection AddVersionedOpenApi(this IServiceCollection services, params int[] majorVersions)
+    extension(IServiceCollection services)
     {
-        foreach (var majorVersion in majorVersions)
+        /// <summary>
+        /// Adds one OpenAPI document per major API version, named <c>v{major}</c>, holding only that version's endpoints.
+        /// </summary>
+        public IServiceCollection AddVersionedOpenApi(params ReadOnlySpan<int> majorVersions)
         {
-            var version = new ApiVersion(majorVersion, 0);
-
-            services.AddOpenApi($"v{majorVersion}", options =>
+            foreach (var majorVersion in majorVersions)
             {
-                options.ShouldInclude = description => description.ActionDescriptor.EndpointMetadata
-                    .OfType<ApiVersionMetadata>()
-                    .Any(metadata => metadata.IsMappedTo(version));
+                var version = new ApiVersion(majorVersion, 0);
 
-                options.AddDocumentTransformer<ApiVersionPathTransformer>();
-            });
+                services.AddOpenApi($"v{majorVersion}", options =>
+                {
+                    options.ShouldInclude = description => description.ActionDescriptor.EndpointMetadata
+                        .OfType<ApiVersionMetadata>()
+                        .Any(metadata => metadata.IsMappedTo(version));
+
+                    options.AddDocumentTransformer<ApiVersionPathTransformer>();
+                });
+            }
+
+            return services;
         }
-
-        return services;
     }
 }

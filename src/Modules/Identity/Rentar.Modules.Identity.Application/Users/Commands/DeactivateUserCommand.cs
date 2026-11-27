@@ -1,7 +1,6 @@
 using Rentar.Modules.Companies.Contracts;
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Contracts.Events;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.Aspects.Transaction;
 using Rentar.Shared.Application.Events;
 using Rentar.Shared.Application.UseCases;

@@ -9,8 +9,11 @@ namespace Rentar.Modules.Fleet.Application.Brands;
 /// </summary>
 internal static class BrandRules
 {
-    public static IRuleBuilderOptions<T, string> ValidBrandName<T>(this IRuleBuilder<T, string> rule)
+    extension<T>(IRuleBuilder<T, string> rule)
     {
-        return rule.NotEmpty().MinimumLength(Brand.NameMinLength);
+        public IRuleBuilderOptions<T, string> ValidBrandName()
+        {
+            return rule.NotEmpty().MinimumLength(Brand.NameMinLength);
+        }
     }
 }

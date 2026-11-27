@@ -12,6 +12,7 @@ using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -60,7 +61,7 @@ public class CarImagesEndpoints : IEndpoint
         [FromForm(Name = "file")] IFormFile file,
         CancellationToken cancellationToken)
     {
-        await addCarImage.HandleAsync(new AddCarImageCommand(Convert.ToInt32(carId), ToUpload(file)), cancellationToken);
+        await addCarImage.HandleAsync(new AddCarImageCommand(Convert.ToInt32(carId, CultureInfo.InvariantCulture), ToUpload(file)), cancellationToken);
         return V1Results.Ok(null);
     }
 

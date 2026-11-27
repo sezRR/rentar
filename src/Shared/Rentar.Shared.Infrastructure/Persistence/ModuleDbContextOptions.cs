@@ -8,19 +8,25 @@ namespace Rentar.Shared.Infrastructure.Persistence;
 
 public static class ModuleDbContextOptions
 {
-    /// <summary>
-    /// Points a module context at PostgreSQL and keeps its migration history inside the module's own schema,
-    /// so each module migrates independently of the others.
-    /// </summary>
-    /// <remarks>
-    /// A context lives for one operation and writes set each entity's state themselves, so nothing a query loads is
-    /// ever changed through it: queries skip change tracking.
-    /// </remarks>
-    public static DbContextOptionsBuilder UseModuleNpgsql(this DbContextOptionsBuilder builder, string connectionString, string schema)
+    // Matches the defaults in docker-compose.yml, so `dotnet ef` runs without extra configuration.
+    private const string DesignTimeDefault = "Host=localhost;Port=5432;Database=rentar;Username=rentar;Password=rentar";
+
+    extension(DbContextOptionsBuilder builder)
     {
-        return builder
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema))
-            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+        /// <summary>
+        /// Points a module context at PostgreSQL and keeps its migration history inside the module's own schema,
+        /// so each module migrates independently of the others.
+        /// </summary>
+        /// <remarks>
+        /// A context lives for one operation and writes set each entity's state themselves, so nothing a query loads is
+        /// ever changed through it: queries skip change tracking.
+        /// </remarks>
+        public DbContextOptionsBuilder UseModuleNpgsql(string connectionString, string schema)
+        {
+            return builder
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema))
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+        }
     }
 
     /// <summary>
@@ -37,7 +43,8 @@ public static class ModuleDbContextOptions
             .Build();
 
         var builder = new DbContextOptionsBuilder<TContext>();
-        builder.UseModuleNpgsql(DatabaseConnection.Resolve(configuration), schema);
+        var connectionString = configuration.GetConnectionString(DatabaseConnection.ConnectionStringName);
+        builder.UseModuleNpgsql(string.IsNullOrWhiteSpace(connectionString) ? DesignTimeDefault : connectionString, schema);
         return builder.Options;
     }
 }

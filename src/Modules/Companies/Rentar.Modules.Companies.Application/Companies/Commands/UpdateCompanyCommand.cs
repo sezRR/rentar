@@ -1,6 +1,5 @@
 using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Contracts;
-using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Kernel.Exceptions;

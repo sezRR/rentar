@@ -2,17 +2,17 @@ using System;
 
 namespace Rentar.Modules.Rentals.Application.Common.Models;
 
-public class RentalDetailResponse
+public sealed record RentalDetailResponse
 {
-    public int RentalId { get; set; }
-    public int CarId { get; set; }
-    public string BrandName { get; set; }
-    public string ColorName { get; set; }
-    public int ModelYear { get; set; }
-    public decimal DailyPrice { get; set; }
-    public string UserName { get; set; }
-    public string CompanyName { get; set; }
-    public string Description { get; set; }
-    public DateTime RentDate { get; set; }
-    public DateTime ReturnDate { get; set; }
+    public int RentalId { get; init; }
+    public int CarId { get; init; }
+    public string BrandName { get; init; }
+    public string ColorName { get; init; }
+    public int ModelYear { get; init; }
+    public decimal DailyPrice { get; init; }
+    public string UserName { get; init; }
+    public string CompanyName { get; init; }
+    public string Description { get; init; }
+    public DateTime RentDate { get; init; }
+    public DateTime ReturnDate { get; init; }
 }

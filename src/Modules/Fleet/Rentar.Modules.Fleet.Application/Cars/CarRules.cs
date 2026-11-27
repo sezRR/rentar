@@ -9,18 +9,27 @@ namespace Rentar.Modules.Fleet.Application.Cars;
 /// </summary>
 internal static class CarRules
 {
-    public static IRuleBuilderOptions<T, string> ValidDescription<T>(this IRuleBuilder<T, string> rule)
+    extension<T>(IRuleBuilder<T, string> rule)
     {
-        return rule.NotEmpty().MinimumLength(Car.DescriptionMinLength);
+        public IRuleBuilderOptions<T, string> ValidDescription()
+        {
+            return rule.NotEmpty().MinimumLength(Car.DescriptionMinLength);
+        }
     }
 
-    public static IRuleBuilderOptions<T, int> ValidModelYear<T>(this IRuleBuilder<T, int> rule)
+    extension<T>(IRuleBuilder<T, int> rule)
     {
-        return rule.GreaterThan(0);
+        public IRuleBuilderOptions<T, int> ValidModelYear()
+        {
+            return rule.GreaterThan(0);
+        }
     }
 
-    public static IRuleBuilderOptions<T, decimal> ValidDailyPrice<T>(this IRuleBuilder<T, decimal> rule)
+    extension<T>(IRuleBuilder<T, decimal> rule)
     {
-        return rule.GreaterThan(0);
+        public IRuleBuilderOptions<T, decimal> ValidDailyPrice()
+        {
+            return rule.GreaterThan(0);
+        }
     }
 }

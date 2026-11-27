@@ -29,40 +29,46 @@ public static class HttpClientExtensions
         return options;
     }
 
-    public static Task<HttpResponseMessage> GetJsonAsync(this HttpClient client, string url)
+    extension(HttpClient client)
     {
-        return client.GetAsync(url, TestContext.Current.CancellationToken);
+        public Task<HttpResponseMessage> GetJsonAsync(string url)
+        {
+            return client.GetAsync(url, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> PostJsonAsync(string url, object body)
+        {
+            return client.PostAsJsonAsync(url, body, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> PutJsonAsync(string url, object body)
+        {
+            return client.PutAsJsonAsync(url, body, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> DeleteResourceAsync(string url)
+        {
+            return client.DeleteAsync(url, TestContext.Current.CancellationToken);
+        }
     }
 
-    public static Task<HttpResponseMessage> PostJsonAsync(this HttpClient client, string url, object body)
+    extension(HttpResponseMessage response)
     {
-        return client.PostAsJsonAsync(url, body, TestContext.Current.CancellationToken);
-    }
+        public async Task<T> ReadAsAsync<T>()
+        {
+            var json = await response.ReadTextAsync();
+            return JsonSerializer.Deserialize<T>(json, Options);
+        }
 
-    public static Task<HttpResponseMessage> PutJsonAsync(this HttpClient client, string url, object body)
-    {
-        return client.PutAsJsonAsync(url, body, TestContext.Current.CancellationToken);
-    }
+        /// <summary>The items of one page of a v2 list, which answers <c>{ items, page: { hasMore, nextCursor } }</c>.</summary>
+        public async Task<List<T>> ReadItemsAsync<T>()
+        {
+            return (await response.ReadAsAsync<PagedResponse<T>>()).Items;
+        }
 
-    public static Task<HttpResponseMessage> DeleteResourceAsync(this HttpClient client, string url)
-    {
-        return client.DeleteAsync(url, TestContext.Current.CancellationToken);
-    }
-
-    public static async Task<T> ReadAsAsync<T>(this HttpResponseMessage response)
-    {
-        var json = await response.ReadTextAsync();
-        return JsonSerializer.Deserialize<T>(json, Options);
-    }
-
-    /// <summary>The items of one page of a v2 list, which answers <c>{ items, page: { hasMore, nextCursor } }</c>.</summary>
-    public static async Task<List<T>> ReadItemsAsync<T>(this HttpResponseMessage response)
-    {
-        return (await response.ReadAsAsync<PagedResponse<T>>()).Items;
-    }
-
-    public static Task<string> ReadTextAsync(this HttpResponseMessage response)
-    {
-        return response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        public Task<string> ReadTextAsync()
+        {
+            return response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        }
     }
 }

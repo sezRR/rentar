@@ -117,7 +117,13 @@ public class ModuleDatabaseTests
     /// <summary>Registers every module the way the host does, minus the Autofac container.</summary>
     private static IServiceProvider BuildModuleServices()
     {
-        var configuration = new ConfigurationBuilder().Build();
+        // The contexts are only inspected, never opened, but the host refuses to build one without a connection string.
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                [$"ConnectionStrings:{DatabaseConnection.ConnectionStringName}"] = "Host=localhost;Database=rentar"
+            })
+            .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
 

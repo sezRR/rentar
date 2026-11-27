@@ -1,5 +1,4 @@
 using Rentar.Modules.Findeks.Application;
-using Rentar.Modules.Findeks.Domain;
 using System.Net;
 using System.Threading.Tasks;
 using Xunit;

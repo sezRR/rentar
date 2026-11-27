@@ -55,7 +55,6 @@ public class EfCarDal(IDbContextFactory<FleetDbContext> contextFactory) : EfEnti
         return cars.Select(car => new CarDetailResponse
         {
             Id = car.Id,
-            CarId = car.Id,
             BrandId = car.BrandId,
             BrandName = car.Brand.BrandName,
             ColorId = car.ColorId,

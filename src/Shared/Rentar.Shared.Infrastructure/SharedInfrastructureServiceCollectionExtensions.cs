@@ -10,19 +10,22 @@ namespace Rentar.Shared.Infrastructure;
 
 public static class SharedInfrastructureServiceCollectionExtensions
 {
-    /// <summary>
-    /// Services the shared aspects resolve, the clock modules read the time from, and the messaging modules publish
-    /// and receive integration events through.
-    /// </summary>
-    public static IServiceCollection AddSharedInfrastructure(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services.AddMemoryCache();
-        services.AddSingleton<ICacheManager, MemoryCacheManager>();
-        services.AddHttpContextAccessor();
-        services.AddSingleton<ICurrentUser, HttpCurrentUser>();
-        services.AddSingleton(TimeProvider.System);
-        services.AddMessaging();
+        /// <summary>
+        /// Services the shared aspects resolve, the clock modules read the time from, and the messaging modules publish
+        /// and receive integration events through.
+        /// </summary>
+        public IServiceCollection AddSharedInfrastructure()
+        {
+            services.AddMemoryCache();
+            services.AddSingleton<ICacheManager, MemoryCacheManager>();
+            services.AddHttpContextAccessor();
+            services.AddSingleton<ICurrentUser, HttpCurrentUser>();
+            services.AddSingleton(TimeProvider.System);
+            services.AddMessaging();
 
-        return services;
+            return services;
+        }
     }
 }

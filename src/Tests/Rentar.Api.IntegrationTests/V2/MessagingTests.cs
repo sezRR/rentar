@@ -1,9 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Rentar.Modules.Companies.Application.Common.Models;
 using Rentar.Modules.Customers.Application.Commands;
-using Rentar.Modules.Customers.Domain;
 using Rentar.Modules.Rentals.Application.Commands;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Infrastructure.Messaging;

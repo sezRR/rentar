@@ -5,21 +5,27 @@ namespace Rentar.Shared.Presentation.Errors;
 
 public static class ErrorHandlingExtensions
 {
-    /// <summary>
-    /// Registers ASP.NET Core's problem details and <see cref="ApiExceptionHandler"/>.
-    /// </summary>
-    public static IServiceCollection AddApiErrorHandling(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services.AddProblemDetails();
-        services.AddExceptionHandler<ApiExceptionHandler>();
-        return services;
+        /// <summary>
+        /// Registers ASP.NET Core's problem details and <see cref="ApiExceptionHandler"/>.
+        /// </summary>
+        public IServiceCollection AddApiErrorHandling()
+        {
+            services.AddProblemDetails();
+            services.AddExceptionHandler<ApiExceptionHandler>();
+            return services;
+        }
     }
 
-    /// <summary>
-    /// Adds the exception handler middleware, which hands every exception to <see cref="ApiExceptionHandler"/>.
-    /// </summary>
-    public static IApplicationBuilder UseApiErrorHandling(this IApplicationBuilder app)
+    extension(IApplicationBuilder app)
     {
-        return app.UseExceptionHandler();
+        /// <summary>
+        /// Adds the exception handler middleware, which hands every exception to <see cref="ApiExceptionHandler"/>.
+        /// </summary>
+        public IApplicationBuilder UseApiErrorHandling()
+        {
+            return app.UseExceptionHandler();
+        }
     }
 }

@@ -8,8 +8,11 @@ namespace Rentar.Modules.Companies.Application.Companies;
 /// </summary>
 internal static class CompanyRules
 {
-    public static IRuleBuilderOptions<T, string> ValidCompanyName<T>(this IRuleBuilder<T, string> rule)
+    extension<T>(IRuleBuilder<T, string> rule)
     {
-        return rule.NotEmpty();
+        public IRuleBuilderOptions<T, string> ValidCompanyName()
+        {
+            return rule.NotEmpty();
+        }
     }
 }

@@ -9,13 +9,15 @@ namespace Rentar.Modules.Rentals.Application;
 /// </summary>
 internal static class RentalRules
 {
-    /// <summary>A period that ends after it starts; <paramref name="rentDate"/> picks the start from the same use case.</summary>
-    public static IRuleBuilderOptions<T, DateTime> ValidReturnDate<T>(
-        this IRuleBuilder<T, DateTime> rule,
-        Func<T, DateTime> rentDate)
+    extension<T>(IRuleBuilder<T, DateTime> rule)
     {
-        return rule.NotEmpty()
-            .Must((useCase, returnDate) => returnDate > rentDate(useCase))
-            .WithMessage("'{PropertyName}' must be after the rent date.");
+        /// <summary>A period that ends after it starts; <paramref name="rentDate"/> picks the start from the same use case.</summary>
+        public IRuleBuilderOptions<T, DateTime> ValidReturnDate(
+            Func<T, DateTime> rentDate)
+        {
+            return rule.NotEmpty()
+                .Must((useCase, returnDate) => returnDate > rentDate(useCase))
+                .WithMessage("'{PropertyName}' must be after the rent date.");
+        }
     }
 }

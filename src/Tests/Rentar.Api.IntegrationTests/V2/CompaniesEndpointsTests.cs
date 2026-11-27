@@ -1,7 +1,5 @@
 using Rentar.Modules.Companies.Application;
-using Rentar.Modules.Companies.Application.Common.Models;
 using Rentar.Modules.Companies.Contracts;
-using Rentar.Modules.Companies.Domain;
 using Rentar.Modules.Companies.Presentation.Endpoints.V2;
 using System.Linq;
 using System.Net;

@@ -37,8 +37,8 @@ dotnet run --project src/Bootstrapper/Rentar.Api
 ```
 
 Connection string lives in `src/Bootstrapper/Rentar.Api/appsettings.json` under `ConnectionStrings:RentarDb`, and can be
-overridden with the `ConnectionStrings__RentarDb` environment variable. When neither is present the
-modules fall back to the docker-compose defaults, which is also what `dotnet ef` uses.
+overridden with the `ConnectionStrings__RentarDb` environment variable. A host with neither refuses to start. Only
+`dotnet ef` falls back to the docker-compose defaults when it finds no connection string.
 
 **Development sample data**
 
@@ -123,7 +123,8 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
   Maintenance is disabled by default, so the schedule cannot interfere with other scenarios. A test that needs it
   opens the window at runtime on the shared host (`EnableMaintenance()`, through the factory's `TestSettings`, which
   every test resets). Only `AnEmptyWindow_IsRejectedAtStartup` builds a host of its own, because startup validation
-  runs only while a host starts.
+  runs only while a host starts. `AHostWithoutAConnectionString_RefusesToStart` builds its own hosts for the same
+  reason.
   Development seeding is also disabled by default. Its tests turn it on the same way (`EnableSeeding()`) and seed the
   shared host directly to check idempotency, rollback, concurrent runs and the opt-out. Only
   `DevelopmentStartup_SeedsRelatedDemoData_AndUsableAccounts` and `Seeding_IsDisabledOutsideDevelopment` build hosts
@@ -144,7 +145,7 @@ dotnet test --project src/Tests/Rentar.Api.IntegrationTests
 Package versions are managed centrally in `Directory.Packages.props`.
 
 Code style lives in `.editorconfig`: file-scoped namespaces, no unused usings, and primary constructors. Running
-`dotnet format RentarBackend.sln` applies all of them; for example, it turns a constructor that only stores its
+`dotnet format RentarBackend.slnx` applies all of them; for example, it turns a constructor that only stores its
 parameters into a primary constructor.
 
 <br>

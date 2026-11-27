@@ -6,13 +6,16 @@ namespace Rentar.Shared.Infrastructure.Security;
 
 public static class ClaimsPrincipalExtensions
 {
-    public static List<string> Claims(this ClaimsPrincipal claimsPrincipal, string claimType)
+    extension(ClaimsPrincipal claimsPrincipal)
     {
-        return claimsPrincipal?.FindAll(claimType)?.Select(x => x.Value).ToList();
-    }
+        public List<string> Claims(string claimType)
+        {
+            return claimsPrincipal?.FindAll(claimType)?.Select(x => x.Value).ToList();
+        }
 
-    public static List<string> ClaimRoles(this ClaimsPrincipal claimsPrincipal)
-    {
-        return claimsPrincipal?.Claims(ClaimTypes.Role);
+        public List<string> ClaimRoles()
+        {
+            return claimsPrincipal?.Claims(ClaimTypes.Role);
+        }
     }
 }

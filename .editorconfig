@@ -7,3 +7,7 @@ csharp_style_namespace_declarations = file_scoped:warning
 # A constructor that only stores its parameters becomes a primary constructor (IDE0290); `dotnet format` converts it.
 csharp_style_prefer_primary_constructors = true:warning
 dotnet_diagnostic.IDE0290.severity = warning
+
+# EF Core writes migrations with block-scoped namespaces; they are generated, so code style does not apply.
+[**/Migrations/*.cs]
+generated_code = true

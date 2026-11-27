@@ -3,6 +3,7 @@ using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Domain;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
@@ -30,17 +31,13 @@ public class JwtHelper(IOptions<TokenOptions> tokenOptions, TimeProvider timePro
             claims: SetClaims(user, operationClaims),
             signingCredentials: signingCredentials);
 
-        return new AccessToken
-        {
-            Token = new JwtSecurityTokenHandler().WriteToken(jwt),
-            Expiration = expiration
-        };
+        return new AccessToken(new JwtSecurityTokenHandler().WriteToken(jwt), expiration);
     }
 
-    private static IEnumerable<Claim> SetClaims(User user, List<OperationClaim> operationClaims)
+    private static List<Claim> SetClaims(User user, List<OperationClaim> operationClaims)
     {
         var claims = new List<Claim>();
-        claims.AddNameIdentifier(user.Id.ToString());
+        claims.AddNameIdentifier(user.Id.ToString(CultureInfo.InvariantCulture));
         claims.AddEmail(user.Email);
         claims.AddName($"{user.FirstName} {user.LastName}");
         claims.AddRoles(operationClaims.Select(c => c.Name).ToArray());

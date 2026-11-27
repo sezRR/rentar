@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Rentar.Shared.Application.Security;
-using System;
 using System.Collections.Generic;
 using System.Security.Claims;
 
@@ -17,5 +16,5 @@ public class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurren
         int.TryParse(_httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
 
     public IReadOnlyCollection<string> Roles =>
-        _httpContextAccessor.HttpContext?.User.ClaimRoles() ?? (IReadOnlyCollection<string>)Array.Empty<string>();
+        _httpContextAccessor.HttpContext?.User.ClaimRoles() ?? [];
 }

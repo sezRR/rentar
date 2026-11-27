@@ -7,7 +7,12 @@ namespace Rentar.Modules.Findeks.Domain;
 /// The factors a Findeks credit rating is made of, each between 0 and its maximum; the constructor refuses others with
 /// <see cref="BusinessRuleException"/>. Their maximums add up to <see cref="MaxRating"/>, the highest rating.
 /// </summary>
-public class FindeksReport : IEntity
+public class FindeksReport(
+    int creditProductRepayments,
+    int currentAccountsAndDebts,
+    int loanUsageIntensity,
+    int newLoansTaken,
+    int otherFactors) : IEntity
 {
     public const int MaxCreditProductRepayments = 665;
     public const int MaxCurrentAccountsAndDebts = 665;
@@ -21,25 +26,11 @@ public class FindeksReport : IEntity
         + MaxNewLoansTaken
         + MaxOtherFactors;
 
-    public FindeksReport(
-        int creditProductRepayments,
-        int currentAccountsAndDebts,
-        int loanUsageIntensity,
-        int newLoansTaken,
-        int otherFactors)
-    {
-        CreditProductRepayments = Factor(creditProductRepayments, MaxCreditProductRepayments);
-        CurrentAccountsAndDebts = Factor(currentAccountsAndDebts, MaxCurrentAccountsAndDebts);
-        LoanUsageIntensity = Factor(loanUsageIntensity, MaxLoanUsageIntensity);
-        NewLoansTaken = Factor(newLoansTaken, MaxNewLoansTaken);
-        OtherFactors = Factor(otherFactors, MaxOtherFactors);
-    }
-
-    public int CreditProductRepayments { get; private init; }
-    public int CurrentAccountsAndDebts { get; private init; }
-    public int LoanUsageIntensity { get; private init; }
-    public int NewLoansTaken { get; private init; }
-    public int OtherFactors { get; private init; }
+    public int CreditProductRepayments { get; private init; } = Factor(creditProductRepayments, MaxCreditProductRepayments);
+    public int CurrentAccountsAndDebts { get; private init; } = Factor(currentAccountsAndDebts, MaxCurrentAccountsAndDebts);
+    public int LoanUsageIntensity { get; private init; } = Factor(loanUsageIntensity, MaxLoanUsageIntensity);
+    public int NewLoansTaken { get; private init; } = Factor(newLoansTaken, MaxNewLoansTaken);
+    public int OtherFactors { get; private init; } = Factor(otherFactors, MaxOtherFactors);
 
     /// <summary>The rating the report adds up to, between 0 and <see cref="MaxRating"/>.</summary>
     public int Rating => CreditProductRepayments + CurrentAccountsAndDebts + LoanUsageIntensity + NewLoansTaken + OtherFactors;

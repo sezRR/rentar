@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using System;
 
 namespace Rentar.Shared.Infrastructure.Persistence;
 
@@ -9,11 +10,15 @@ public static class DatabaseConnection
 {
     public const string ConnectionStringName = "RentarDb";
 
-    // Matches the defaults in docker-compose.yml, so migrations run without extra configuration.
-    public const string LocalDefault = "Host=localhost;Port=5432;Database=rentar;Username=rentar;Password=rentar";
-
+    /// <summary>
+    /// The configured connection string. A host without one refuses to start rather than guess a database.
+    /// </summary>
     public static string Resolve(IConfiguration configuration)
     {
-        return configuration.GetConnectionString(ConnectionStringName) ?? LocalDefault;
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        return string.IsNullOrWhiteSpace(connectionString)
+            ? throw new InvalidOperationException(
+                $"No connection string is configured. Set ConnectionStrings:{ConnectionStringName} (environment variable ConnectionStrings__{ConnectionStringName}).")
+            : connectionString;
     }
 }

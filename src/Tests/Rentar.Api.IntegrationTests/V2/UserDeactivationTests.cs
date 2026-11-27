@@ -1,6 +1,4 @@
-using Rentar.Modules.Companies.Application.Common.Models;
 using Rentar.Modules.Customers.Application.Commands;
-using Rentar.Modules.Customers.Domain;
 using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
