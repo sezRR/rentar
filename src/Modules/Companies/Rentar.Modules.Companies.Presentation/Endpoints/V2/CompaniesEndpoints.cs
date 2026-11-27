@@ -48,7 +48,7 @@ public class CompaniesEndpoints : IEndpoint
     /// <summary>
     /// Registers a company with the predefined roles (Owner, Admin, Member); the caller becomes its Owner.
     /// </summary>
-    private static async Task<Created<Company>> Register(
+    private static async Task<Created<CompanyResponse>> Register(
         ICommandHandler<RegisterCompanyCommand, Company> registerCompany,
         ICurrentUser currentUser,
         HttpRequest request,
@@ -56,28 +56,30 @@ public class CompaniesEndpoints : IEndpoint
         CancellationToken cancellationToken)
     {
         var company = await registerCompany.HandleAsync(new RegisterCompanyCommand(currentUser.RequireUserId(), body.Name), cancellationToken);
-        return RestResults.Created(request, company.Id, company);
+        return RestResults.Created(request, company.Id, CompanyResponse.From(company));
     }
 
     /// <summary>One page of the companies the caller works at.</summary>
-    private static async Task<Ok<PagedResponse<Company>>> GetMine(
+    private static async Task<Ok<PagedResponse<CompanyResponse>>> GetMine(
         IQueryHandler<GetCompaniesByUserQuery, Page<Company>> getCompaniesByUser,
         ICurrentUser currentUser,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getCompaniesByUser.HandleAsync(
+        var companies = await getCompaniesByUser.HandleAsync(
             new GetCompaniesByUserQuery(currentUser.RequireUserId(), paging.ToRequest()),
-            cancellationToken));
+            cancellationToken);
+        return RestResults.Paged(companies, CompanyResponse.From);
     }
 
-    private static async Task<Ok<Company>> GetById(
+    private static async Task<Ok<CompanyResponse>> GetById(
         IQueryHandler<GetCompanyByIdQuery, Company> getCompanyById,
         ICurrentUser currentUser,
         int companyId,
         CancellationToken cancellationToken)
     {
-        return TypedResults.Ok(await getCompanyById.HandleAsync(new GetCompanyByIdQuery(currentUser.RequireUserId(), companyId), cancellationToken));
+        var company = await getCompanyById.HandleAsync(new GetCompanyByIdQuery(currentUser.RequireUserId(), companyId), cancellationToken);
+        return TypedResults.Ok(CompanyResponse.From(company));
     }
 
     /// <summary>Renames the company; needs <c>company.manage</c>.</summary>
@@ -93,15 +95,16 @@ public class CompaniesEndpoints : IEndpoint
     }
 
     /// <summary>One page of the company's roles and the permissions each grants; open to every employee.</summary>
-    private static async Task<Ok<PagedResponse<Role>>> GetRoles(
+    private static async Task<Ok<PagedResponse<RoleResponse>>> GetRoles(
         IQueryHandler<GetRolesQuery, Page<Role>> getRoles,
         ICurrentUser currentUser,
         int companyId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getRoles.HandleAsync(
+        var roles = await getRoles.HandleAsync(
             new GetRolesQuery(currentUser.RequireUserId(), companyId, paging.ToRequest()),
-            cancellationToken));
+            cancellationToken);
+        return RestResults.Paged(roles, RoleResponse.From);
     }
 }

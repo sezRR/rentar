@@ -32,7 +32,7 @@ public class CustomersEndpoints : IEndpoint
     /// <summary>
     /// Lists one page of customers, optionally only those of a user.
     /// </summary>
-    private static async Task<Ok<PagedResponse<Customer>>> GetAll(
+    private static async Task<Ok<PagedResponse<CustomerResponse>>> GetAll(
         IQueryHandler<GetCustomersQuery, Page<Customer>> getCustomers,
         IQueryHandler<GetCustomersByUserQuery, Page<Customer>> getCustomersByUser,
         int? userId,
@@ -43,25 +43,25 @@ public class CustomersEndpoints : IEndpoint
             ? await getCustomersByUser.HandleAsync(new GetCustomersByUserQuery(user, paging.ToRequest()), cancellationToken)
             : await getCustomers.HandleAsync(new GetCustomersQuery(paging.ToRequest()), cancellationToken);
 
-        return RestResults.Paged(customers);
+        return RestResults.Paged(customers, CustomerResponse.From);
     }
 
-    private static async Task<Results<Ok<Customer>, ProblemHttpResult>> GetById(
+    private static async Task<Results<Ok<CustomerResponse>, ProblemHttpResult>> GetById(
         IQueryHandler<GetCustomerByIdQuery, Customer> getCustomerById,
         int id,
         CancellationToken cancellationToken)
     {
         var customer = await getCustomerById.HandleAsync(new GetCustomerByIdQuery(id), cancellationToken);
-        return customer is null ? RestResults.NotFound("Customer", id) : TypedResults.Ok(customer);
+        return customer is null ? RestResults.NotFound("Customer", id) : TypedResults.Ok(CustomerResponse.From(customer));
     }
 
-    private static async Task<Created<Customer>> Create(
+    private static async Task<Created<CustomerResponse>> Create(
         ICommandHandler<CreateCustomerCommand, Customer> createCustomer,
         HttpRequest request,
         CreateCustomerCommand command,
         CancellationToken cancellationToken)
     {
         var customer = await createCustomer.HandleAsync(command, cancellationToken);
-        return RestResults.Created(request, customer.Id, customer);
+        return RestResults.Created(request, customer.Id, CustomerResponse.From(customer));
     }
 }

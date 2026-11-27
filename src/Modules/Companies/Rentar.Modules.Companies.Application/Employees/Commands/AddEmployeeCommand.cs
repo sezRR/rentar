@@ -32,9 +32,9 @@ public sealed class AddEmployeeCommandValidator : UseCaseValidator<AddEmployeeCo
 }
 
 public sealed class AddEmployeeCommandHandler(IEmployeeDal employeeDal, IRoleDal roleDal, IIdentityModuleApi identityModule)
-    : ICommandHandler<AddEmployeeCommand, EmployeeResponse>
+    : ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse>
 {
-    public async Task<EmployeeResponse> HandleAsync(AddEmployeeCommand command, CancellationToken cancellationToken = default)
+    public async Task<EmployeeDetailResponse> HandleAsync(AddEmployeeCommand command, CancellationToken cancellationToken = default)
     {
         var actor = await employeeDal.RequirePermissionAsync(
             command.CompanyId, command.ActorUserId, CompanyPermissions.EmployeesManage, cancellationToken);
@@ -62,6 +62,6 @@ public sealed class AddEmployeeCommandHandler(IEmployeeDal employeeDal, IRoleDal
         var employee = new Employee(command.CompanyId, command.UserId, roles);
         await employeeDal.AddWithRolesAsync(employee, cancellationToken);
 
-        return new EmployeeResponse(employee.Id, employee.CompanyId, employee.UserId, user.FirstName, user.LastName, roles);
+        return new EmployeeDetailResponse(employee.Id, employee.CompanyId, employee.UserId, user.FirstName, user.LastName, roles);
     }
 }

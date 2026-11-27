@@ -15,8 +15,8 @@ public static class ApiJsonExtensions
         /// <summary>
         /// Writes entities without their navigation properties. Navigations let queries follow relationships; they are
         /// never part of a body, so an entity keeps the shape it has always had, the OpenAPI documents leave them out,
-        /// and related entities pointing back at each other can never loop. A response that needs related data uses a
-        /// response model. Enums are written by name (a rental's <c>"status": "Confirmed"</c>), so a body reads on its own and
+        /// and related entities pointing back at each other can never loop. Only v1 still answers with entities; v2
+        /// answers with a response record per resource. Enums are written by name (a rental's <c>"status": "Confirmed"</c>), so a body reads on its own and
         /// reordering an enum never changes what a client sees.
         /// </summary>
         public IServiceCollection AddApiJson()

@@ -46,38 +46,40 @@ public class CarImagesEndpoints : IEndpoint
             .ProducesValidationProblem();
     }
 
-    private static async Task<Ok<PagedResponse<CarImage>>> GetAll(
+    private static async Task<Ok<PagedResponse<CarImageResponse>>> GetAll(
         IQueryHandler<GetCarImagesQuery, Page<CarImage>> getCarImages,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getCarImages.HandleAsync(new GetCarImagesQuery(paging.ToRequest()), cancellationToken));
+        var images = await getCarImages.HandleAsync(new GetCarImagesQuery(paging.ToRequest()), cancellationToken);
+        return RestResults.Paged(images, CarImageResponse.From);
     }
 
-    private static async Task<Ok<PagedResponse<CarImage>>> GetByCar(
+    private static async Task<Ok<PagedResponse<CarImageResponse>>> GetByCar(
         IQueryHandler<GetCarImagesByCarQuery, Page<CarImage>> getCarImagesByCar,
         int carId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getCarImagesByCar.HandleAsync(new GetCarImagesByCarQuery(carId, paging.ToRequest()), cancellationToken));
+        var images = await getCarImagesByCar.HandleAsync(new GetCarImagesByCarQuery(carId, paging.ToRequest()), cancellationToken);
+        return RestResults.Paged(images, CarImageResponse.From);
     }
 
-    private static async Task<Results<Ok<CarImage>, ProblemHttpResult>> GetById(
+    private static async Task<Results<Ok<CarImageResponse>, ProblemHttpResult>> GetById(
         IQueryHandler<GetCarImageByIdQuery, CarImage> getCarImageById,
         int carId,
         int imageId,
         CancellationToken cancellationToken)
     {
         var carImage = await FindAsync(getCarImageById, carId, imageId, cancellationToken);
-        return carImage is null ? RestResults.NotFound("Car image", imageId) : TypedResults.Ok(carImage);
+        return carImage is null ? RestResults.NotFound("Car image", imageId) : TypedResults.Ok(CarImageResponse.From(carImage));
     }
 
     /// <summary>
     /// Stores a PNG or JPEG sent as the <c>file</c> form field; without one the car gets the default image. A car that
     /// is not stored answers 404.
     /// </summary>
-    private static async Task<Created<CarImage>> Upload(
+    private static async Task<Created<CarImageResponse>> Upload(
         ICommandHandler<AddCarImageCommand, CarImage> addCarImage,
         HttpRequest request,
         int carId,
@@ -85,7 +87,7 @@ public class CarImagesEndpoints : IEndpoint
         CancellationToken cancellationToken)
     {
         var carImage = await addCarImage.HandleAsync(new AddCarImageCommand(carId, ToUpload(file)), cancellationToken);
-        return RestResults.Created(request, carImage.Id, carImage);
+        return RestResults.Created(request, carImage.Id, CarImageResponse.From(carImage));
     }
 
     /// <summary>

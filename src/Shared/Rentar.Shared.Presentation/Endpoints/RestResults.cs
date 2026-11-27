@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Rentar.Shared.Kernel.Paging;
+using System;
 
 namespace Rentar.Shared.Presentation.Endpoints;
 
@@ -23,6 +24,12 @@ public static class RestResults
     {
         var nextCursor = page.NextAfter is { } after ? PageCursor.Encode(after) : null;
         return TypedResults.Ok(new PagedResponse<T>(page.Items, new PageInfo(page.HasMore, nextCursor)));
+    }
+
+    /// <summary>As <see cref="Paged{T}(Page{T})"/>, with each item turned into its response first.</summary>
+    public static Ok<PagedResponse<TResponse>> Paged<T, TResponse>(Page<T> page, Func<T, TResponse> toResponse)
+    {
+        return Paged(page.Map(toResponse));
     }
 
     /// <summary>

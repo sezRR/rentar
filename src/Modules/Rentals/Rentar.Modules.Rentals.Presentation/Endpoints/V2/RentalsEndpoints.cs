@@ -50,22 +50,23 @@ public class RentalsEndpoints : IEndpoint
     /// One page of the rentals booked by the company's customers; needs <c>rentals.read</c> in the company. A company
     /// the caller does not work at answers 404.
     /// </summary>
-    private static async Task<Ok<PagedResponse<Rental>>> GetByCompany(
+    private static async Task<Ok<PagedResponse<RentalResponse>>> GetByCompany(
         IQueryHandler<GetCompanyRentalsQuery, Page<Rental>> getCompanyRentals,
         ICurrentUser currentUser,
         int companyId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getCompanyRentals.HandleAsync(
+        var rentals = await getCompanyRentals.HandleAsync(
             new GetCompanyRentalsQuery(currentUser.RequireUserId(), companyId, paging.ToRequest()),
-            cancellationToken));
+            cancellationToken);
+        return RestResults.Paged(rentals, RentalResponse.From);
     }
 
     /// <summary>
     /// Lists one page of rentals, optionally only those of a car, cancelled ones included; <c>status</c> tells them apart.
     /// </summary>
-    private static async Task<Ok<PagedResponse<Rental>>> GetAll(
+    private static async Task<Ok<PagedResponse<RentalResponse>>> GetAll(
         IQueryHandler<GetRentalsQuery, Page<Rental>> getRentals,
         IQueryHandler<GetRentalsByCarQuery, Page<Rental>> getRentalsByCar,
         int? carId,
@@ -76,16 +77,16 @@ public class RentalsEndpoints : IEndpoint
             ? await getRentalsByCar.HandleAsync(new GetRentalsByCarQuery(car, paging.ToRequest()), cancellationToken)
             : await getRentals.HandleAsync(new GetRentalsQuery(paging.ToRequest()), cancellationToken);
 
-        return RestResults.Paged(rentals);
+        return RestResults.Paged(rentals, RentalResponse.From);
     }
 
-    private static async Task<Results<Ok<Rental>, ProblemHttpResult>> GetById(
+    private static async Task<Results<Ok<RentalResponse>, ProblemHttpResult>> GetById(
         IQueryHandler<GetRentalByIdQuery, Rental> getRentalById,
         int id,
         CancellationToken cancellationToken)
     {
         var rental = await getRentalById.HandleAsync(new GetRentalByIdQuery(id), cancellationToken);
-        return rental is null ? RestResults.NotFound("Rental", id) : TypedResults.Ok(rental);
+        return rental is null ? RestResults.NotFound("Rental", id) : TypedResults.Ok(RentalResponse.From(rental));
     }
 
     /// <summary>
@@ -116,13 +117,13 @@ public class RentalsEndpoints : IEndpoint
     /// <c>Confirmed</c>, or <c>Cancelled</c> when declined: a cancelled rental is kept, but holds no car or customer.
     /// An overlapping active booking of either the car or the customer answers 409.
     /// </summary>
-    private static async Task<Created<Rental>> Create(
+    private static async Task<Created<RentalResponse>> Create(
         ICommandHandler<CreateRentalCommand, Rental> createRental,
         HttpRequest request,
         CreateRentalCommand command,
         CancellationToken cancellationToken)
     {
         var rental = await createRental.HandleAsync(command, cancellationToken);
-        return RestResults.Created(request, rental.Id, rental);
+        return RestResults.Created(request, rental.Id, RentalResponse.From(rental));
     }
 }

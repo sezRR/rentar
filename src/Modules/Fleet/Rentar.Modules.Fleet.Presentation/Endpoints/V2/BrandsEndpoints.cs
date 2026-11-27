@@ -34,31 +34,32 @@ public class BrandsEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<Ok<PagedResponse<Brand>>> GetAll(
+    private static async Task<Ok<PagedResponse<BrandResponse>>> GetAll(
         IQueryHandler<GetBrandsQuery, Page<Brand>> getBrands,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getBrands.HandleAsync(new GetBrandsQuery(paging.ToRequest()), cancellationToken));
+        var brands = await getBrands.HandleAsync(new GetBrandsQuery(paging.ToRequest()), cancellationToken);
+        return RestResults.Paged(brands, BrandResponse.From);
     }
 
-    private static async Task<Results<Ok<Brand>, ProblemHttpResult>> GetById(
+    private static async Task<Results<Ok<BrandResponse>, ProblemHttpResult>> GetById(
         IQueryHandler<GetBrandByIdQuery, Brand> getBrandById,
         int id,
         CancellationToken cancellationToken)
     {
         var brand = await getBrandById.HandleAsync(new GetBrandByIdQuery(id), cancellationToken);
-        return brand is null ? RestResults.NotFound("Brand", id) : TypedResults.Ok(brand);
+        return brand is null ? RestResults.NotFound("Brand", id) : TypedResults.Ok(BrandResponse.From(brand));
     }
 
-    private static async Task<Created<Brand>> Create(
+    private static async Task<Created<BrandResponse>> Create(
         ICommandHandler<CreateBrandCommand, Brand> createBrand,
         HttpRequest request,
         BrandRequest body,
         CancellationToken cancellationToken)
     {
         var brand = await createBrand.HandleAsync(new CreateBrandCommand(body.BrandName), cancellationToken);
-        return RestResults.Created(request, brand.Id, brand);
+        return RestResults.Created(request, brand.Id, BrandResponse.From(brand));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(

@@ -42,22 +42,23 @@ public class EmployeesEndpoints : IEndpoint
 
     /// <summary>One page of the company's employees with their names and roles; needs <c>employees.read</c>.</summary>
     private static async Task<Ok<PagedResponse<EmployeeResponse>>> GetAll(
-        IQueryHandler<GetEmployeesQuery, Page<EmployeeResponse>> getEmployees,
+        IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>> getEmployees,
         ICurrentUser currentUser,
         int companyId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getEmployees.HandleAsync(
+        var employees = await getEmployees.HandleAsync(
             new GetEmployeesQuery(currentUser.RequireUserId(), companyId, paging.ToRequest()),
-            cancellationToken));
+            cancellationToken);
+        return RestResults.Paged(employees, EmployeeResponse.From);
     }
 
     /// <summary>
     /// Employs a user with some of the company's roles; needs <c>employees.manage</c> and every permission those roles grant.
     /// </summary>
     private static async Task<Created<EmployeeResponse>> Add(
-        ICommandHandler<AddEmployeeCommand, EmployeeResponse> addEmployee,
+        ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse> addEmployee,
         ICurrentUser currentUser,
         HttpRequest request,
         int companyId,
@@ -68,7 +69,7 @@ public class EmployeesEndpoints : IEndpoint
             new AddEmployeeCommand(currentUser.RequireUserId(), companyId, body.UserId, body.RoleIds),
             cancellationToken);
 
-        return RestResults.Created(request, employee.Id, employee);
+        return RestResults.Created(request, employee.Id, EmployeeResponse.From(employee));
     }
 
     /// <summary>

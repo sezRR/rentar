@@ -34,31 +34,32 @@ public class ColorsEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<Ok<PagedResponse<Color>>> GetAll(
+    private static async Task<Ok<PagedResponse<ColorResponse>>> GetAll(
         IQueryHandler<GetColorsQuery, Page<Color>> getColors,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getColors.HandleAsync(new GetColorsQuery(paging.ToRequest()), cancellationToken));
+        var colors = await getColors.HandleAsync(new GetColorsQuery(paging.ToRequest()), cancellationToken);
+        return RestResults.Paged(colors, ColorResponse.From);
     }
 
-    private static async Task<Results<Ok<Color>, ProblemHttpResult>> GetById(
+    private static async Task<Results<Ok<ColorResponse>, ProblemHttpResult>> GetById(
         IQueryHandler<GetColorByIdQuery, Color> getColorById,
         int id,
         CancellationToken cancellationToken)
     {
         var color = await getColorById.HandleAsync(new GetColorByIdQuery(id), cancellationToken);
-        return color is null ? RestResults.NotFound("Color", id) : TypedResults.Ok(color);
+        return color is null ? RestResults.NotFound("Color", id) : TypedResults.Ok(ColorResponse.From(color));
     }
 
-    private static async Task<Created<Color>> Create(
+    private static async Task<Created<ColorResponse>> Create(
         ICommandHandler<CreateColorCommand, Color> createColor,
         HttpRequest request,
         ColorRequest body,
         CancellationToken cancellationToken)
     {
         var color = await createColor.HandleAsync(new CreateColorCommand(body.ColorName), cancellationToken);
-        return RestResults.Created(request, color.Id, color);
+        return RestResults.Created(request, color.Id, ColorResponse.From(color));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(

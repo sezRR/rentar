@@ -14,7 +14,7 @@ namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 internal sealed class CompaniesDevelopmentDataSeeder(
     IDbContextFactory<CompaniesDbContext> contextFactory,
     ICommandHandler<RegisterCompanyCommand, Company> registerCompany,
-    ICommandHandler<AddEmployeeCommand, EmployeeResponse> addEmployee) : IDevelopmentDataSeeder
+    ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse> addEmployee) : IDevelopmentDataSeeder
 {
     public int Order => 30;
 

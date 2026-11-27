@@ -21,9 +21,9 @@ namespace Rentar.Modules.Companies.Application.Employees.Queries;
 public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
 
 public sealed class GetEmployeesQueryHandler(IEmployeeDal employeeDal, IIdentityModuleApi identityModule)
-    : IQueryHandler<GetEmployeesQuery, Page<EmployeeResponse>>
+    : IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>>
 {
-    public async Task<Page<EmployeeResponse>> HandleAsync(GetEmployeesQuery query, CancellationToken cancellationToken = default)
+    public async Task<Page<EmployeeDetailResponse>> HandleAsync(GetEmployeesQuery query, CancellationToken cancellationToken = default)
     {
         await employeeDal.RequirePermissionAsync(query.CompanyId, query.ActorUserId, CompanyPermissions.EmployeesRead, cancellationToken);
 
@@ -36,7 +36,7 @@ public sealed class GetEmployeesQueryHandler(IEmployeeDal employeeDal, IIdentity
         return employees.Map(employee =>
         {
             var user = users.GetValueOrDefault(employee.UserId);
-            return new EmployeeResponse(
+            return new EmployeeDetailResponse(
                 employee.Id,
                 employee.CompanyId,
                 employee.UserId,

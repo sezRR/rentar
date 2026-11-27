@@ -184,6 +184,8 @@ Bruno requests for both versions are in `api-docs/`.
   - Routes name resources, and the HTTP method says what to do with them.
   - Ids are in the path and filters are in the query string.
   - Bodies are the resources themselves, with no envelope; a list is one page of them (see below).
+  - Each resource is written by a response record of its own, never by a domain entity, so the domain model can change
+    without changing a body (`Rentar.ArchitectureTests` checks it).
   - Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details (`application/problem+json`);
     validation errors are listed under `errors`.
   - `POST` answers `201 Created` with a `Location` header. `PUT` and `DELETE` answer `204 No Content`.

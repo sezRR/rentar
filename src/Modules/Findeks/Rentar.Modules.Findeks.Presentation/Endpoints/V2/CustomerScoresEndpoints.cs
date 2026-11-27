@@ -28,24 +28,25 @@ public class CustomerScoresEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<Results<Ok<CustomerScore>, ProblemHttpResult>> Get(
+    private static async Task<Results<Ok<CustomerScoreResponse>, ProblemHttpResult>> Get(
         IQueryHandler<GetCustomerScoreQuery, CustomerScore> getCustomerScore,
         int customerId,
         CancellationToken cancellationToken)
     {
         var score = await getCustomerScore.HandleAsync(new GetCustomerScoreQuery(customerId), cancellationToken);
-        return score is null ? RestResults.NotFound("Score of customer", customerId) : TypedResults.Ok(score);
+        return score is null ? RestResults.NotFound("Score of customer", customerId) : TypedResults.Ok(CustomerScoreResponse.From(score));
     }
 
     /// <summary>
     /// Calculates the customer's Findeks rating and stores it, replacing an earlier score. Each call calculates anew,
     /// so it is a POST rather than a PUT.
     /// </summary>
-    private static async Task<Ok<CustomerScore>> Calculate(
+    private static async Task<Ok<CustomerScoreResponse>> Calculate(
         ICommandHandler<CalculateCustomerScoreCommand, CustomerScore> calculateCustomerScore,
         int customerId,
         CancellationToken cancellationToken)
     {
-        return TypedResults.Ok(await calculateCustomerScore.HandleAsync(new CalculateCustomerScoreCommand(customerId), cancellationToken));
+        var score = await calculateCustomerScore.HandleAsync(new CalculateCustomerScoreCommand(customerId), cancellationToken);
+        return TypedResults.Ok(CustomerScoreResponse.From(score));
     }
 }
