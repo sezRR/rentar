@@ -30,6 +30,31 @@ public class V1OnlyUseCasesTests(RentarApiFactory factory) : V2TestBase(factory)
         Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
     }
 
+    /// <summary>v1 used to write the user entity itself, so every one of these answered the password hash and salt.</summary>
+    [Fact]
+    public async Task UserBodies_NeverCarryThePasswordHashOrSalt()
+    {
+        var user = await CreateUserAsync("driver@example.com");
+        var credentials = new { email = "driver@example.com", password = Password };
+
+        HttpResponseMessage[] responses =
+        [
+            await Client.GetJsonAsync("/api/v1/users/getall"),
+            await Client.GetJsonAsync("/api/v1/users/getbymail?email=driver@example.com"),
+            await Client.GetJsonAsync($"/api/v1/users/getuserbyid?id={user.Id}"),
+            await Client.PostJsonAsync("/api/v1/users/update", new { id = user.Id, firstName = "Sezer", lastName = "Tetik", email = "driver@example.com", password = Password }),
+            await Client.PostJsonAsync("/api/v1/auth/checkpassword", credentials)
+        ];
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var json = await response.ReadTextAsync();
+            Assert.Contains("driver@example.com", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("password", json, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     [Fact]
     public async Task GetRentalByCarId_AnswersTheRentalOfThatCar()
     {

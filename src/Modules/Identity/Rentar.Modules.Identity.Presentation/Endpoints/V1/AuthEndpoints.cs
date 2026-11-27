@@ -45,14 +45,14 @@ public class AuthEndpoints : IEndpoint
         }
     }
 
-    private static async Task<Results<Ok<V1Response<User>>, BadRequest<string>>> CheckPassword(
+    private static async Task<Results<Ok<V1Response<UserResponse>>, BadRequest<string>>> CheckPassword(
         IQueryHandler<VerifyCredentialsQuery, User> verifyCredentials,
         VerifyCredentialsQuery credentials,
         CancellationToken cancellationToken)
     {
         try
         {
-            return V1Results.Ok(await verifyCredentials.HandleAsync(credentials, cancellationToken), Messages.SuccessfulLogin);
+            return V1Results.Ok(UserResponse.From(await verifyCredentials.HandleAsync(credentials, cancellationToken)), Messages.SuccessfulLogin);
         }
         catch (InvalidCredentialsException e)
         {

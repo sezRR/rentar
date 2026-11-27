@@ -582,6 +582,8 @@ Each rule has one home, chosen by what it needs:
     key. Concurrent misses for one query run the handler once.
   - `[InvalidatesCache(tag)]` drops every answer cached under the tag once the command has succeeded. Fleet's car
     lists use `CarQueryCache.Tag`, which every change to a car, its brand or color name, or its images invalidates.
+- No response carries a password hash or salt, in v2 or v1: v1's user bodies (`users/getall`, `getbymail`,
+  `getuserbyid`, `update`, `auth/checkpassword`) are a `UserResponse` with the fields v1 always sent, less those two.
 - Security: PBKDF2 password hashing (ASP.NET Core Identity's `PasswordHasher`, HMAC-SHA512, 210,000 iterations,
   constant-time comparison), JWT access tokens (Identity module). Hashes stored before (one HMAC-SHA512 keyed by a
   salt) still sign their user in once; that sign-in replaces them with a PBKDF2 hash, as it does a PBKDF2 hash of
