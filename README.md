@@ -560,7 +560,10 @@ Each rule has one home, chosen by what it needs:
   operation. Cache keys are named after the handler class, e.g.
   `...Cars.Queries.GetCarsByBrandQueryHandler.HandleAsync(GetCarsByBrandQuery { BrandId = 1 })`; the cancellation
   token is not part of the key. The transaction scope flows across awaits (`TransactionScopeAsyncFlowOption.Enabled`).
-- Security: HMACSHA512 password hashing, JWT access tokens (Identity module)
+- Security: PBKDF2 password hashing (ASP.NET Core Identity's `PasswordHasher`, HMAC-SHA512, 210,000 iterations,
+  constant-time comparison), JWT access tokens (Identity module). Hashes stored before (one HMAC-SHA512 keyed by a
+  salt) still sign their user in once; that sign-in replaces them with a PBKDF2 hash, as it does a PBKDF2 hash of
+  fewer iterations. The test host hashes with 1,000 iterations to keep the suite fast.
 - Uploaded car images are stored under `src/Bootstrapper/Rentar.Api/wwwroot/uploads` (`Paths:DefaultCarImagePath`)
 
 **Dependency Resolver**: _Autofac_

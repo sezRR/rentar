@@ -42,7 +42,12 @@ public class User : IEntity
     /// <summary>Unique: no two users share an email.</summary>
     public string Email { get; private init; }
 
+    /// <summary>
+    /// The password's hash. Current hashes carry their own salt and leave <see cref="PasswordSalt"/> empty; a
+    /// non-empty salt marks a legacy hash, replaced when the user next signs in.
+    /// </summary>
     public byte[] PasswordHash { get; private init; }
+
     public byte[] PasswordSalt { get; private init; }
 
     /// <summary>Whether the user is active, so they can sign in.</summary>
@@ -70,6 +75,22 @@ public class User : IEntity
             PasswordHash = PasswordHash,
             PasswordSalt = PasswordSalt,
             Status = false
+        };
+    }
+
+    /// <summary>The same user with the same password stored another way, e.g. hashed again with a stronger algorithm.</summary>
+    public User WithPasswordHash(byte[] passwordHash, byte[] passwordSalt)
+    {
+        // Copied as stored, like Deactivated: only how the password is stored changes.
+        return new User
+        {
+            Id = Id,
+            FirstName = FirstName,
+            LastName = LastName,
+            Email = Email,
+            PasswordHash = passwordHash,
+            PasswordSalt = passwordSalt,
+            Status = Status
         };
     }
 

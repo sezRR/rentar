@@ -12,6 +12,10 @@ namespace Rentar.Modules.Identity.Application.Users.Commands;
 /// Stores a user exactly as given, hash and salt included; throws <see cref="ConflictException"/> when the email is
 /// already registered. Accounts with a password are created by <see cref="Auth.Commands.RegisterUserCommand"/>.
 /// </summary>
+/// <remarks>
+/// Version 1 clients make the hash themselves, the legacy way (see <see cref="Common.Interfaces.IPasswordHasher"/>), so the
+/// user signs in with it once, and that sign-in stores a current hash instead.
+/// </remarks>
 public sealed record AddUserCommand(
     string FirstName,
     string LastName,

@@ -31,6 +31,7 @@ public sealed class IdentityModule : IModule
         services.AddTransient<IDevelopmentDataSeeder, IdentityDevelopmentDataSeeder>();
         services.AddModuleMessaging<IdentityDbContext>(typeof(IIdentityModuleApi).Assembly, typeof(IdentityModuleApi).Assembly);
         services.AddEndpoints(Presentation.AssemblyReference.Assembly);
+        services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher());
 
         services.AddOptions<TokenOptions>()
             .BindConfiguration(TokenOptions.SectionName)

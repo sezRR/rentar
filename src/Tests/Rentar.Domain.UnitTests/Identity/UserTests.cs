@@ -121,6 +121,26 @@ public class UserTests
         Assert.False(NewUser(status: false).Deactivated().Status);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithPasswordHash_ChangesOnlyHowThePasswordIsStored(bool status)
+    {
+        var user = NewUser(status: status);
+        byte[] newHash = [9], newSalt = [];
+
+        var rehashed = user.WithPasswordHash(newHash, newSalt);
+
+        Assert.Equal(user.Id, rehashed.Id);
+        Assert.Equal(user.FirstName, rehashed.FirstName);
+        Assert.Equal(user.LastName, rehashed.LastName);
+        Assert.Equal(user.Email, rehashed.Email);
+        Assert.Same(newHash, rehashed.PasswordHash);
+        Assert.Same(newSalt, rehashed.PasswordSalt);
+        Assert.Equal(status, rehashed.Status);
+        Assert.Same(Hash, user.PasswordHash);
+    }
+
     private static User NewUser(
         string firstName = "Ada",
         string lastName = "Lovelace",

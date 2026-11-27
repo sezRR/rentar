@@ -1,5 +1,4 @@
 using Rentar.Modules.Identity.Application.Common.Interfaces;
-using Rentar.Modules.Identity.Application.Security;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
@@ -28,7 +27,8 @@ public sealed class UpdateUserCommandValidator : UseCaseValidator<UpdateUserComm
     }
 }
 
-public sealed class UpdateUserCommandHandler(IUserRepository userRepository) : ICommandHandler<UpdateUserCommand, User>
+public sealed class UpdateUserCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher)
+    : ICommandHandler<UpdateUserCommand, User>
 {
     public async Task<User> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken = default)
     {
@@ -41,7 +41,7 @@ public sealed class UpdateUserCommandHandler(IUserRepository userRepository) : I
             throw new ConflictException(Messages.UserAlreadyExists);
         }
 
-        HashingHelper.CreatePasswordHash(command.Password, out var passwordHash, out var passwordSalt);
+        var (passwordHash, passwordSalt) = passwordHasher.Hash(command.Password);
 
         var user = stored.WithDetails(command.FirstName, command.LastName, command.Email, passwordHash, passwordSalt);
 

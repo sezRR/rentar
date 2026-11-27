@@ -1,5 +1,4 @@
 using Rentar.Modules.Identity.Application.Common.Interfaces;
-using Rentar.Modules.Identity.Application.Security;
 using Rentar.Modules.Identity.Application.Users;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
@@ -27,7 +26,8 @@ public sealed class RegisterUserCommandValidator : UseCaseValidator<RegisterUser
     }
 }
 
-public sealed class RegisterUserCommandHandler(IUserRepository userRepository) : ICommandHandler<RegisterUserCommand, User>
+public sealed class RegisterUserCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher)
+    : ICommandHandler<RegisterUserCommand, User>
 {
     public async Task<User> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken = default)
     {
@@ -36,7 +36,7 @@ public sealed class RegisterUserCommandHandler(IUserRepository userRepository) :
             throw new ConflictException(Messages.UserAlreadyExists);
         }
 
-        HashingHelper.CreatePasswordHash(command.Password, out var passwordHash, out var passwordSalt);
+        var (passwordHash, passwordSalt) = passwordHasher.Hash(command.Password);
 
         var user = new User(command.FirstName, command.LastName, command.Email, passwordHash, passwordSalt, status: true);
 

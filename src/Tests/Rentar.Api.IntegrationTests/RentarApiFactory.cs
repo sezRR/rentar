@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Infrastructure.Security;
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
@@ -41,6 +42,9 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public TestSettings Settings { get; } = new();
 
     public string ConnectionString => _postgres.GetConnectionString();
+
+    /// <summary>The PBKDF2 iteration count the test host hashes passwords with.</summary>
+    public const int PasswordIterationCount = 1_000;
 
     private const string SigningKey = "integration-tests-only-jwt-signing-key-0123456789";
 
@@ -87,6 +91,8 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IPaymentGateway>(PaymentGateway);
+            // Hashing is slow on purpose; at the production count it would double the time the suite takes.
+            services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher(PasswordIterationCount));
         });
     }
 
