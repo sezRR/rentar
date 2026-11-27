@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
@@ -7,6 +8,11 @@ namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 
 public class UserRepository(IDbContextFactory<IdentityDbContext> contextFactory) : EfEntityRepositoryBase<User, IdentityDbContext>(contextFactory), IUserRepository
 {
+    protected override string? ConflictMessageFor(string index)
+    {
+        return index == "IX_Users_Email" ? Messages.UserAlreadyExists : null;
+    }
+
     public async Task<List<OperationClaim>> GetClaimsAsync(User user, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);

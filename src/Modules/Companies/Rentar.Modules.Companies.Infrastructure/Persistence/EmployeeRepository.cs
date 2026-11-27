@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rentar.Modules.Companies.Application;
 using Rentar.Modules.Companies.Application.Common.Interfaces;
 using Rentar.Modules.Companies.Domain;
 using Rentar.Shared.Infrastructure.Persistence;
@@ -45,7 +46,12 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
         // The roles are stored already: attached as they are, only the employee and its role grants are inserted.
         context.Roles.AttachRange(employee.Roles);
         context.Employees.Add(employee);
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(context, cancellationToken);
+    }
+
+    protected override string? ConflictMessageFor(string index)
+    {
+        return index == "IX_Employees_CompanyId_UserId" ? Messages.UserAlreadyEmployee : null;
     }
 
     public async Task LockRemovalsAsync(int companyId, CancellationToken cancellationToken = default)

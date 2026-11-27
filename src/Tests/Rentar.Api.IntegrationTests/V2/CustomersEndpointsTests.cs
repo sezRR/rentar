@@ -69,6 +69,25 @@ public class CustomersEndpointsTests(RentarApiFactory factory) : V2TestBase(fact
     }
 
     [Fact]
+    public async Task ConcurrentCreations_ForOneUser_CreateOneCustomer_AndAnswerTheRestAConflict()
+    {
+        FreezeClockAtNoon();
+        var user = await CreateUserAsync("renter@example.com");
+
+        var responses = await ConcurrentlyAsync(Enumerable.Repeat(
+            () => Client.PostJsonAsync("/api/v2/customers", new CreateCustomerCommand(user.Id)), 6));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
+        {
+            await AssertProblemAsync(refused, HttpStatusCode.Conflict, Messages.UserAlreadyCustomer);
+        }
+
+        Assert.Equal([user.Id], await UserIdsAsync("/api/v2/customers"));
+        Assert.Single(await Factory.OutboxAsync("customers"));
+    }
+
+    [Fact]
     public async Task Create_ForAUserThatIsNotStored_IsABadRequest()
     {
         FreezeClockAtNoon();

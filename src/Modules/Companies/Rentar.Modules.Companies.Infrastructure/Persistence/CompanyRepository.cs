@@ -14,6 +14,6 @@ public class CompanyRepository(IDbContextFactory<CompaniesDbContext> contextFact
 
         // Unlike AddAsync, Add follows the navigations, so the roles, employees and role grants go in the same save.
         context.Companies.Add(company);
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(context, cancellationToken);
     }
 }

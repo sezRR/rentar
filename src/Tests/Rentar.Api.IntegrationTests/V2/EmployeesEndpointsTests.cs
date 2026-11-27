@@ -94,6 +94,26 @@ public class EmployeesEndpointsTests(RentarApiFactory factory) : V2TestBase(fact
     }
 
     [Fact]
+    public async Task ConcurrentAdds_OfOneUser_EmployThemOnce_AndAnswerTheRestAConflict()
+    {
+        await SignInAsNewUserAsync("owner@example.com");
+        var company = await RegisterCompanyAsync();
+        var member = await CreateUserAsync("member@example.com");
+        var memberRoleId = await RoleIdAsync(company.Id, "Member");
+
+        var responses = await ConcurrentlyAsync(Enumerable.Repeat(
+            () => Client.PostJsonAsync($"/api/v2/companies/{company.Id}/employees", new EmployeeRequest(member.Id, [memberRoleId])), 6));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
+        {
+            await AssertProblemAsync(refused, HttpStatusCode.Conflict, Messages.UserAlreadyEmployee);
+        }
+
+        Assert.Single(await EmployeesAsync(company.Id), employee => employee.UserId == member.Id);
+    }
+
+    [Fact]
     public async Task Add_AUserThatIsNotStored_IsABadRequest()
     {
         await SignInAsNewUserAsync("owner@example.com");

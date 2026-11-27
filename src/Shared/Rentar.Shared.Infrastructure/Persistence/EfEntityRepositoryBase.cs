@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Rentar.Shared.Application.Data;
 using Rentar.Shared.Kernel.Entities;
+using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Kernel.Paging;
 using System.Linq.Expressions;
 
@@ -119,6 +121,36 @@ public abstract class EfEntityRepositoryBase<TEntity, TContext>(IDbContextFactor
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         context.Entry(entity).State = state;
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(context, cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves the context's changes, and answers a violation of one of <see cref="ConflictMessageFor"/>'s unique indexes
+    /// with <see cref="ConflictException"/>. Every write of a repository goes through it.
+    /// </summary>
+    protected async Task SaveChangesAsync(TContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: { } index
+            } && ConflictMessageFor(index) is { } message)
+        {
+            throw new ConflictException(message);
+        }
+    }
+
+    /// <summary>
+    /// The message a use case refuses with when <paramref name="index"/>, a unique index, refuses a write, or
+    /// <c>null</c> for an index whose violation is unexpected. A handler checks first and answers the same message, so
+    /// the index only answers a request that raced another one past that check, e.g. two registrations of one email.
+    /// </summary>
+    protected virtual string? ConflictMessageFor(string index)
+    {
+        return null;
     }
 }

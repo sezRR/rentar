@@ -180,6 +180,47 @@ public class UsersEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         await AssertProblemAsync(unknownEmail, HttpStatusCode.Unauthorized, detail);
     }
 
+    /// <summary>
+    /// Every registration asks first whether the email is taken; registered at once, several can all hear it is free.
+    /// The unique index refuses all but one, and those answer as a taken email does.
+    /// </summary>
+    [Fact]
+    public async Task ConcurrentRegistrations_OfOneEmail_CreateOneUser_AndAnswerTheRestAConflict()
+    {
+        var responses = await ConcurrentlyAsync(Enumerable.Range(0, 6)
+            .Select(index => (Func<Task<HttpResponseMessage>>)(() =>
+                Client.PostJsonAsync("/api/v2/users", new UserRequest($"Driver{index}", "Tetik", Email, Password)))));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
+        {
+            await AssertProblemAsync(refused, HttpStatusCode.Conflict, Messages.UserAlreadyExists);
+        }
+
+        Assert.Equal(1, await Factory.CountAsync($"""SELECT count(*) FROM identity."Users" WHERE "Email" = '{Email}'"""));
+    }
+
+    [Fact]
+    public async Task ConcurrentUpdates_ToOneEmail_ChangeOneUser_AndAnswerTheRestAConflict()
+    {
+        var users = new List<UserResponse>();
+        for (var index = 0; index < 6; index++)
+        {
+            users.Add(await CreateUserAsync($"driver{index}@example.com"));
+        }
+
+        var responses = await ConcurrentlyAsync(users.Select(user => (Func<Task<HttpResponseMessage>>)(() =>
+            Client.PutJsonAsync($"/api/v2/users/{user.Id}", new UserRequest("Sezer", "Tetik", Email, Password)))));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.NoContent))
+        {
+            await AssertProblemAsync(refused, HttpStatusCode.Conflict, Messages.UserAlreadyExists);
+        }
+
+        Assert.Equal(1, await Factory.CountAsync($"""SELECT count(*) FROM identity."Users" WHERE "Email" = '{Email}'"""));
+    }
+
     private async Task<List<string>> FirstNamesAsync(string url)
     {
         var response = await Client.GetJsonAsync(url);

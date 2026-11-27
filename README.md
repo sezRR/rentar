@@ -381,7 +381,9 @@ while one is, so no rental is left pointing at a car that is gone. Calculating a
 - Queries follow navigations instead of writing joins, e.g. `car.Brand.BrandName` in `CarRepository`, and
   `u.OperationClaims` reads through the join table. Contexts live for one operation, so queries run without tracking.
 - A handler checks what it needs from stored data before writing, so a request the keys would refuse gets an answer
-  instead of a database error.
+  instead of a database error. Two requests can still race past a uniqueness check (two registrations of one email,
+  two customer accounts or employments of one user); the unique index then refuses the later write, and its
+  repository answers it with the same conflict the check would have (`ConflictMessageFor`), not a 500.
 - Navigations are never written to JSON (`AddApiJson`): entities keep the shape v1 clients know, and a response that
   needs related data uses a `<Name>Response` model.
 - `ModuleSchemasTests` checks the database holds exactly these foreign keys.
