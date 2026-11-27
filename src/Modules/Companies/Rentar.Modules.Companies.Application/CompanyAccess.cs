@@ -12,7 +12,7 @@ namespace Rentar.Modules.Companies.Application;
 /// </summary>
 internal static class CompanyAccess
 {
-    extension(IEmployeeDal employeeDal)
+    extension(IEmployeeRepository employeeRepository)
     {
         /// <summary>
         /// The caller's employee record, roles and company included; throws <see cref="NotFoundException"/> when the caller
@@ -23,7 +23,7 @@ internal static class CompanyAccess
             int userId,
             CancellationToken cancellationToken)
         {
-            return await employeeDal.GetByUserAsync(companyId, userId, cancellationToken)
+            return await employeeRepository.GetByUserAsync(companyId, userId, cancellationToken)
                 ?? throw new NotFoundException(Messages.CompanyNotFound(companyId));
         }
 
@@ -37,7 +37,7 @@ internal static class CompanyAccess
             string permission,
             CancellationToken cancellationToken)
         {
-            var employee = await employeeDal.RequireEmployeeAsync(companyId, userId, cancellationToken);
+            var employee = await employeeRepository.RequireEmployeeAsync(companyId, userId, cancellationToken);
             if (!employee.HasPermission(permission))
             {
                 throw new ForbiddenException(Messages.PermissionMissing(permission));

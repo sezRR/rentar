@@ -5,7 +5,7 @@ using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Findeks.Infrastructure.Persistence;
 
-public class EfCustomerScoreDal(IDbContextFactory<FindeksDbContext> contextFactory)
-    : EfEntityRepositoryBase<CustomerScore, FindeksDbContext>(contextFactory), ICustomerScoreDal
+public class CustomerScoreRepository(IDbContextFactory<FindeksDbContext> contextFactory)
+    : EfEntityRepositoryBase<CustomerScore, FindeksDbContext>(contextFactory), ICustomerScoreRepository
 {
 }

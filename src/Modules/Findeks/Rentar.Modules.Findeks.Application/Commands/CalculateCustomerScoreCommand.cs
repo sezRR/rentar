@@ -14,7 +14,7 @@ namespace Rentar.Modules.Findeks.Application.Commands;
 /// </summary>
 public sealed record CalculateCustomerScoreCommand(int CustomerId);
 
-public sealed class CalculateCustomerScoreCommandHandler(ICustomerScoreDal customerScoreDal, ICustomersModuleApi customersModule)
+public sealed class CalculateCustomerScoreCommandHandler(ICustomerScoreRepository customerScoreRepository, ICustomersModuleApi customersModule)
     : ICommandHandler<CalculateCustomerScoreCommand, CustomerScore>
 {
     public async Task<CustomerScore> HandleAsync(CalculateCustomerScoreCommand command, CancellationToken cancellationToken = default)
@@ -28,13 +28,13 @@ public sealed class CalculateCustomerScoreCommandHandler(ICustomerScoreDal custo
 
         var score = new CustomerScore(command.CustomerId, FindeksRating.Calculate());
 
-        if (await customerScoreDal.AnyAsync(s => s.CustomerId == command.CustomerId, cancellationToken))
+        if (await customerScoreRepository.AnyAsync(s => s.CustomerId == command.CustomerId, cancellationToken))
         {
-            await customerScoreDal.UpdateAsync(score, cancellationToken);
+            await customerScoreRepository.UpdateAsync(score, cancellationToken);
         }
         else
         {
-            await customerScoreDal.AddAsync(score, cancellationToken);
+            await customerScoreRepository.AddAsync(score, cancellationToken);
         }
 
         return score;

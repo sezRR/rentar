@@ -8,10 +8,10 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// <summary>Whether any rental, past, upcoming or cancelled, is of the Fleet car <see cref="CarId"/>.</summary>
 public sealed record CheckCarHasRentalsQuery(int CarId);
 
-public sealed class CheckCarHasRentalsQueryHandler(IRentalDal rentalDal) : IQueryHandler<CheckCarHasRentalsQuery, bool>
+public sealed class CheckCarHasRentalsQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<CheckCarHasRentalsQuery, bool>
 {
     public Task<bool> HandleAsync(CheckCarHasRentalsQuery query, CancellationToken cancellationToken = default)
     {
-        return rentalDal.AnyAsync(r => r.CarId == query.CarId, cancellationToken);
+        return rentalRepository.AnyAsync(r => r.CarId == query.CarId, cancellationToken);
     }
 }

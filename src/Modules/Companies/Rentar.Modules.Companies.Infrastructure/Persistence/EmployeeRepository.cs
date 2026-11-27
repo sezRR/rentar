@@ -10,8 +10,8 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
-public class EfEmployeeDal(IDbContextFactory<CompaniesDbContext> contextFactory)
-    : EfEntityRepositoryBase<Employee, CompaniesDbContext>(contextFactory), IEmployeeDal
+public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFactory)
+    : EfEntityRepositoryBase<Employee, CompaniesDbContext>(contextFactory), IEmployeeRepository
 {
     /// <summary>Ids increase as employees join, so paging by id lists them in the order they joined.</summary>
     private static readonly PageKey<Employee> JoinOrder = new(employee => employee.Id);

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 
-public class EfRentalDal(IDbContextFactory<RentalsDbContext> contextFactory) : EfEntityRepositoryBase<Rental, RentalsDbContext>(contextFactory), IRentalDal
+public class RentalRepository(IDbContextFactory<RentalsDbContext> contextFactory) : EfEntityRepositoryBase<Rental, RentalsDbContext>(contextFactory), IRentalRepository
 {
     // Advisory lock classes, so a car and a customer with the same id are locked independently.
     private const int CarBookings = 72630001;

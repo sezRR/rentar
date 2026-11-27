@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Application.Common.Interfaces;
 
-public interface IUserDal : IEntityRepository<User>
+public interface IUserRepository : IEntityRepository<User>
 {
     /// <summary>The operation claims granted to the user.</summary>
     Task<List<OperationClaim>> GetClaimsAsync(User user, CancellationToken cancellationToken = default);

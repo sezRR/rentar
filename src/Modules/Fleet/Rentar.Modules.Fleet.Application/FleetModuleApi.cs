@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Application;
 
-public class FleetModuleApi(ICarDal carDal) : IFleetModuleApi
+public class FleetModuleApi(ICarRepository carRepository) : IFleetModuleApi
 {
     public async Task<IReadOnlyList<CarSummary>> GetCarsAsync(IReadOnlyCollection<int> carIds, CancellationToken cancellationToken = default)
     {
@@ -17,7 +17,7 @@ public class FleetModuleApi(ICarDal carDal) : IFleetModuleApi
         }
 
         var ids = carIds.ToArray();
-        var cars = await carDal.GetCarDetailsAsync(c => ids.Contains(c.Id), cancellationToken);
+        var cars = await carRepository.GetCarDetailsAsync(c => ids.Contains(c.Id), cancellationToken);
         return cars.ConvertAll(c => new CarSummary(
             c.CarId, c.BrandId, c.BrandName, c.ColorId, c.ColorName, c.ModelYear, c.DailyPrice, c.Description));
     }

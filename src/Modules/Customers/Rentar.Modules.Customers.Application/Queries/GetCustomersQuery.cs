@@ -11,10 +11,10 @@ namespace Rentar.Modules.Customers.Application.Queries;
 /// <summary>Every customer, or one page of them.</summary>
 public sealed record GetCustomersQuery(PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetCustomersQueryHandler(ICustomerDal customerDal) : IQueryHandler<GetCustomersQuery, Page<Customer>>
+public sealed class GetCustomersQueryHandler(ICustomerRepository customerRepository) : IQueryHandler<GetCustomersQuery, Page<Customer>>
 {
     public Task<Page<Customer>> HandleAsync(GetCustomersQuery query, CancellationToken cancellationToken = default)
     {
-        return customerDal.GetPageAsync(query.Page, cancellationToken);
+        return customerRepository.GetPageAsync(query.Page, cancellationToken);
     }
 }

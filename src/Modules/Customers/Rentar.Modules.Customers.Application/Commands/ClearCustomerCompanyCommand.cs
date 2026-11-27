@@ -12,11 +12,11 @@ namespace Rentar.Modules.Customers.Application.Commands;
 /// </summary>
 public sealed record ClearCustomerCompanyCommand(int UserId, int CompanyId);
 
-public sealed class ClearCustomerCompanyCommandHandler(ICustomerDal customerDal) : ICommandHandler<ClearCustomerCompanyCommand>
+public sealed class ClearCustomerCompanyCommandHandler(ICustomerRepository customerRepository) : ICommandHandler<ClearCustomerCompanyCommand>
 {
     public async Task HandleAsync(ClearCustomerCompanyCommand command, CancellationToken cancellationToken = default)
     {
-        var customer = await customerDal.GetAsync(
+        var customer = await customerRepository.GetAsync(
             c => c.UserId == command.UserId && c.CompanyId == command.CompanyId,
             cancellationToken);
 
@@ -25,6 +25,6 @@ public sealed class ClearCustomerCompanyCommandHandler(ICustomerDal customerDal)
             return;
         }
 
-        await customerDal.UpdateAsync(customer.WithoutCompany(), cancellationToken);
+        await customerRepository.UpdateAsync(customer.WithoutCompany(), cancellationToken);
     }
 }

@@ -23,15 +23,15 @@ namespace Rentar.Modules.Companies.Application.Employees.Commands;
 /// </remarks>
 public sealed record RemoveEmployeeCommand(int ActorUserId, int CompanyId, int EmployeeId);
 
-public sealed class RemoveEmployeeCommandHandler(IEmployeeDal employeeDal, IEventPublisher eventPublisher) : ICommandHandler<RemoveEmployeeCommand>
+public sealed class RemoveEmployeeCommandHandler(IEmployeeRepository employeeRepository, IEventPublisher eventPublisher) : ICommandHandler<RemoveEmployeeCommand>
 {
     [TransactionScopeAspect]
     public async Task HandleAsync(RemoveEmployeeCommand command, CancellationToken cancellationToken = default)
     {
-        var actor = await employeeDal.RequirePermissionAsync(
+        var actor = await employeeRepository.RequirePermissionAsync(
             command.CompanyId, command.ActorUserId, CompanyPermissions.EmployeesManage, cancellationToken);
 
-        var employees = await employeeDal.GetByCompanyAsync(command.CompanyId, cancellationToken);
+        var employees = await employeeRepository.GetByCompanyAsync(command.CompanyId, cancellationToken);
         var employee = employees.SingleOrDefault(e => e.Id == command.EmployeeId)
             ?? throw new NotFoundException(Messages.EmployeeNotFound(command.EmployeeId));
 
@@ -46,7 +46,7 @@ public sealed class RemoveEmployeeCommandHandler(IEmployeeDal employeeDal, IEven
         }
 
         // By id, leaving its loaded roles alone; the database removes the role grants with the employee.
-        await employeeDal.DeleteAsync(e => e.Id == employee.Id, cancellationToken);
+        await employeeRepository.DeleteAsync(e => e.Id == employee.Id, cancellationToken);
 
         await eventPublisher.PublishAsync(new EmployeeRemovedEvent(employee.CompanyId, employee.UserId), cancellationToken);
     }

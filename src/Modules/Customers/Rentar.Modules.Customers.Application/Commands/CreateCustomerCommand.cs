@@ -27,7 +27,7 @@ namespace Rentar.Modules.Customers.Application.Commands;
 public sealed record CreateCustomerCommand(int UserId, int? CompanyId = null);
 
 public sealed class CreateCustomerCommandHandler(
-    ICustomerDal customerDal,
+    ICustomerRepository customerRepository,
     IIdentityModuleApi identityModule,
     ICompaniesModuleApi companiesModule,
     IEventPublisher eventPublisher) : ICommandHandler<CreateCustomerCommand, Customer>
@@ -49,7 +49,7 @@ public sealed class CreateCustomerCommandHandler(
         }
 
         // The unique index refuses it too; asking first turns that into an answer the caller can act on.
-        if (await customerDal.AnyAsync(c => c.UserId == command.UserId, cancellationToken))
+        if (await customerRepository.AnyAsync(c => c.UserId == command.UserId, cancellationToken))
         {
             throw new ConflictException(Messages.UserAlreadyCustomer);
         }
@@ -61,7 +61,7 @@ public sealed class CreateCustomerCommandHandler(
         }
 
         var customer = new Customer(command.UserId, command.CompanyId);
-        await customerDal.AddAsync(customer, cancellationToken);
+        await customerRepository.AddAsync(customer, cancellationToken);
 
         await eventPublisher.PublishAsync(new CustomerCreatedEvent(customer.Id, customer.UserId, customer.CompanyId), cancellationToken);
         return customer;

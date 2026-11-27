@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Common.Interfaces;
 
-public interface IEmployeeDal : IEntityRepository<Employee>
+public interface IEmployeeRepository : IEntityRepository<Employee>
 {
     /// <summary>The company's employees in the order they joined, each with its roles.</summary>
     Task<List<Employee>> GetByCompanyAsync(int companyId, CancellationToken cancellationToken = default);

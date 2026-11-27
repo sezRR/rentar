@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Application.Common.Interfaces;
 
-public interface ICompanyDal : IEntityRepository<Company>
+public interface ICompanyRepository : IEntityRepository<Company>
 {
     /// <summary>
     /// Stores a new company together with its roles, its employees and the roles granted to them, in one save.

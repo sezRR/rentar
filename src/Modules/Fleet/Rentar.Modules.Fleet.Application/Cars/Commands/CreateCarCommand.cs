@@ -32,7 +32,7 @@ public sealed class CreateCarCommandValidator : UseCaseValidator<CreateCarComman
     }
 }
 
-public sealed class CreateCarCommandHandler(ICarDal carDal, IBrandDal brandDal, IColorDal colorDal) : ICommandHandler<CreateCarCommand, Car>
+public sealed class CreateCarCommandHandler(ICarRepository carRepository, IBrandRepository brandRepository, IColorRepository colorRepository) : ICommandHandler<CreateCarCommand, Car>
 {
     /// <summary>
     /// Matches the cache keys of the car queries, e.g. <see cref="GetCarsByBrandQueryHandler"/>, so a new car shows up at once.
@@ -42,7 +42,7 @@ public sealed class CreateCarCommandHandler(ICarDal carDal, IBrandDal brandDal, 
     [CacheRemoveAspect(CarQueries)]
     public async Task<Car> HandleAsync(CreateCarCommand command, CancellationToken cancellationToken = default)
     {
-        await CarReferences.EnsureExistAsync(brandDal, colorDal, command.BrandId, command.ColorId, cancellationToken);
+        await CarReferences.EnsureExistAsync(brandRepository, colorRepository, command.BrandId, command.ColorId, cancellationToken);
 
         var car = new Car(
             command.BrandId,
@@ -52,7 +52,7 @@ public sealed class CreateCarCommandHandler(ICarDal carDal, IBrandDal brandDal, 
             command.Description,
             command.MinimumFindeksRating);
 
-        await carDal.AddAsync(car, cancellationToken);
+        await carRepository.AddAsync(car, cancellationToken);
         return car;
     }
 }

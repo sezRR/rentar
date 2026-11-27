@@ -27,11 +27,11 @@ public sealed class RegisterUserCommandValidator : UseCaseValidator<RegisterUser
     }
 }
 
-public sealed class RegisterUserCommandHandler(IUserDal userDal) : ICommandHandler<RegisterUserCommand, User>
+public sealed class RegisterUserCommandHandler(IUserRepository userRepository) : ICommandHandler<RegisterUserCommand, User>
 {
     public async Task<User> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken = default)
     {
-        if (await userDal.AnyAsync(u => u.Email == command.Email, cancellationToken))
+        if (await userRepository.AnyAsync(u => u.Email == command.Email, cancellationToken))
         {
             throw new ConflictException(Messages.UserAlreadyExists);
         }
@@ -40,7 +40,7 @@ public sealed class RegisterUserCommandHandler(IUserDal userDal) : ICommandHandl
 
         var user = new User(command.FirstName, command.LastName, command.Email, passwordHash, passwordSalt, status: true);
 
-        await userDal.AddAsync(user, cancellationToken);
+        await userRepository.AddAsync(user, cancellationToken);
         return user;
     }
 }

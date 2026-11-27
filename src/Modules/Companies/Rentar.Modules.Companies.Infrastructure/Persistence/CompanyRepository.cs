@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
-public class EfCompanyDal(IDbContextFactory<CompaniesDbContext> contextFactory)
-    : EfEntityRepositoryBase<Company, CompaniesDbContext>(contextFactory), ICompanyDal
+public class CompanyRepository(IDbContextFactory<CompaniesDbContext> contextFactory)
+    : EfEntityRepositoryBase<Company, CompaniesDbContext>(contextFactory), ICompanyRepository
 {
     public async Task RegisterAsync(Company company, CancellationToken cancellationToken = default)
     {

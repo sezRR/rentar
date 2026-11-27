@@ -3,6 +3,6 @@ using Rentar.Shared.Application.Data;
 
 namespace Rentar.Modules.Customers.Application.Common.Interfaces;
 
-public interface ICustomerDal : IEntityRepository<Customer>
+public interface ICustomerRepository : IEntityRepository<Customer>
 {
 }

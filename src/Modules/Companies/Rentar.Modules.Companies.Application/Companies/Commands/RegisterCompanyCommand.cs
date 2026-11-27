@@ -23,7 +23,7 @@ public sealed class RegisterCompanyCommandValidator : UseCaseValidator<RegisterC
     public RegisterCompanyCommandValidator() => RuleFor(c => c.Name).ValidCompanyName();
 }
 
-public sealed class RegisterCompanyCommandHandler(ICompanyDal companyDal, IIdentityModuleApi identityModule)
+public sealed class RegisterCompanyCommandHandler(ICompanyRepository companyRepository, IIdentityModuleApi identityModule)
     : ICommandHandler<RegisterCompanyCommand, Company>
 {
     public async Task<Company> HandleAsync(RegisterCompanyCommand command, CancellationToken cancellationToken = default)
@@ -34,7 +34,7 @@ public sealed class RegisterCompanyCommandHandler(ICompanyDal companyDal, IIdent
         var ownerRole = roles.Single(role => role.Name == PredefinedRoles.Owner.Name);
 
         var company = new Company(command.Name, roles, command.UserId, ownerRole);
-        await companyDal.RegisterAsync(company, cancellationToken);
+        await companyRepository.RegisterAsync(company, cancellationToken);
         return company;
     }
 }

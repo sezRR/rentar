@@ -21,13 +21,13 @@ namespace Rentar.Modules.Identity.Application.Users.Commands;
 /// </remarks>
 public sealed record DeactivateUserCommand(int Id);
 
-public sealed class DeactivateUserCommandHandler(IUserDal userDal, ICompaniesModuleApi companiesModule, IEventPublisher eventPublisher)
+public sealed class DeactivateUserCommandHandler(IUserRepository userRepository, ICompaniesModuleApi companiesModule, IEventPublisher eventPublisher)
     : ICommandHandler<DeactivateUserCommand>
 {
     [TransactionScopeAspect]
     public async Task HandleAsync(DeactivateUserCommand command, CancellationToken cancellationToken = default)
     {
-        var user = await userDal.GetAsync(u => u.Id == command.Id, cancellationToken)
+        var user = await userRepository.GetAsync(u => u.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(Messages.UserNotFound);
 
         if (!user.Status)
@@ -42,7 +42,7 @@ public sealed class DeactivateUserCommandHandler(IUserDal userDal, ICompaniesMod
             throw new ConflictException(Messages.UserIsLastFullAccessEmployee);
         }
 
-        await userDal.UpdateAsync(user.Deactivated(), cancellationToken);
+        await userRepository.UpdateAsync(user.Deactivated(), cancellationToken);
 
         await eventPublisher.PublishAsync(new UserDeactivatedEvent(user.Id), cancellationToken);
     }

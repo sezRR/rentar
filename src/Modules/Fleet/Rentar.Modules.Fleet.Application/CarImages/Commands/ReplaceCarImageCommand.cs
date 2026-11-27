@@ -15,7 +15,7 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// </summary>
 public sealed record ReplaceCarImageCommand(int Id, FileUpload File);
 
-public sealed class ReplaceCarImageCommandHandler(ICarImageDal carImageDal, IImageStorage imageStorage, TimeProvider timeProvider)
+public sealed class ReplaceCarImageCommandHandler(ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<ReplaceCarImageCommand>
 {
     [TransactionScopeAspect]
@@ -27,11 +27,11 @@ public sealed class ReplaceCarImageCommandHandler(ICarImageDal carImageDal, IIma
         }
 
         // The stored path is used, not one sent by the client, so only this image's file is replaced.
-        var existing = await carImageDal.GetAsync(c => c.Id == command.Id, cancellationToken)
+        var existing = await carImageRepository.GetAsync(c => c.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(Messages.CarImageNotFound);
 
         var imagePath = await imageStorage.ReplaceAsync(command.File, existing.ImagePath, cancellationToken);
 
-        await carImageDal.UpdateAsync(existing.WithFile(imagePath, timeProvider.GetUtcNow()), cancellationToken);
+        await carImageRepository.UpdateAsync(existing.WithFile(imagePath, timeProvider.GetUtcNow()), cancellationToken);
     }
 }

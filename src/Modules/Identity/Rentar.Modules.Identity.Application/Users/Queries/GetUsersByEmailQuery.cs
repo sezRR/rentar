@@ -14,10 +14,10 @@ namespace Rentar.Modules.Identity.Application.Users.Queries;
 /// </summary>
 public sealed record GetUsersByEmailQuery(string Email, PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetUsersByEmailQueryHandler(IUserDal userDal) : IQueryHandler<GetUsersByEmailQuery, Page<User>>
+public sealed class GetUsersByEmailQueryHandler(IUserRepository userRepository) : IQueryHandler<GetUsersByEmailQuery, Page<User>>
 {
     public Task<Page<User>> HandleAsync(GetUsersByEmailQuery query, CancellationToken cancellationToken = default)
     {
-        return userDal.GetPageAsync(u => u.Email == query.Email, query.Page, cancellationToken);
+        return userRepository.GetPageAsync(u => u.Email == query.Email, query.Page, cancellationToken);
     }
 }

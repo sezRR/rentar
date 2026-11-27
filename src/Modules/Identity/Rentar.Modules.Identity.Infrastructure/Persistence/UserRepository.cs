@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 
-public class EfUserDal(IDbContextFactory<IdentityDbContext> contextFactory) : EfEntityRepositoryBase<User, IdentityDbContext>(contextFactory), IUserDal
+public class UserRepository(IDbContextFactory<IdentityDbContext> contextFactory) : EfEntityRepositoryBase<User, IdentityDbContext>(contextFactory), IUserRepository
 {
     public async Task<List<OperationClaim>> GetClaimsAsync(User user, CancellationToken cancellationToken = default)
     {

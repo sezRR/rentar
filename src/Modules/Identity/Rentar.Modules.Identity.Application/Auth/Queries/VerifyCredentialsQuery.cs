@@ -14,11 +14,11 @@ namespace Rentar.Modules.Identity.Application.Auth.Queries;
 /// </summary>
 public sealed record VerifyCredentialsQuery(string Email, string Password);
 
-public sealed class VerifyCredentialsQueryHandler(IUserDal userDal) : IQueryHandler<VerifyCredentialsQuery, User>
+public sealed class VerifyCredentialsQueryHandler(IUserRepository userRepository) : IQueryHandler<VerifyCredentialsQuery, User>
 {
     public async Task<User> HandleAsync(VerifyCredentialsQuery query, CancellationToken cancellationToken = default)
     {
-        var user = await userDal.GetAsync(u => u.Email == query.Email, cancellationToken)
+        var user = await userRepository.GetAsync(u => u.Email == query.Email, cancellationToken)
             ?? throw new InvalidCredentialsException(Messages.UserNotFound);
 
         if (!HashingHelper.VerifyPasswordHash(query.Password, user.PasswordHash, user.PasswordSalt))

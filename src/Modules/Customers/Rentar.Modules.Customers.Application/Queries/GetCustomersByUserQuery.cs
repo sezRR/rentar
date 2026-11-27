@@ -11,10 +11,10 @@ namespace Rentar.Modules.Customers.Application.Queries;
 /// <summary>The customers that belong to the Identity user <see cref="UserId"/>, or one page of them.</summary>
 public sealed record GetCustomersByUserQuery(int UserId, PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetCustomersByUserQueryHandler(ICustomerDal customerDal) : IQueryHandler<GetCustomersByUserQuery, Page<Customer>>
+public sealed class GetCustomersByUserQueryHandler(ICustomerRepository customerRepository) : IQueryHandler<GetCustomersByUserQuery, Page<Customer>>
 {
     public Task<Page<Customer>> HandleAsync(GetCustomersByUserQuery query, CancellationToken cancellationToken = default)
     {
-        return customerDal.GetPageAsync(c => c.UserId == query.UserId, query.Page, cancellationToken);
+        return customerRepository.GetPageAsync(c => c.UserId == query.UserId, query.Page, cancellationToken);
     }
 }

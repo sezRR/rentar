@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Persistence;
 
-public class EfCarDal(IDbContextFactory<FleetDbContext> contextFactory) : EfEntityRepositoryBase<Car, FleetDbContext>(contextFactory), ICarDal
+public class CarRepository(IDbContextFactory<FleetDbContext> contextFactory) : EfEntityRepositoryBase<Car, FleetDbContext>(contextFactory), ICarRepository
 {
     private static readonly PageKey<CarDetailResponse> DetailsKey = new(details => details.Id);
 

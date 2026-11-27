@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Identity.Application;
 
-public class IdentityModuleApi(IUserDal userDal) : IIdentityModuleApi
+public class IdentityModuleApi(IUserRepository userRepository) : IIdentityModuleApi
 {
     public async Task<IReadOnlyList<UserSummary>> GetUsersAsync(IReadOnlyCollection<int> userIds, CancellationToken cancellationToken = default)
     {
@@ -17,7 +17,7 @@ public class IdentityModuleApi(IUserDal userDal) : IIdentityModuleApi
         }
 
         var ids = userIds.ToArray();
-        var users = await userDal.GetAllAsync(u => ids.Contains(u.Id), cancellationToken);
+        var users = await userRepository.GetAllAsync(u => ids.Contains(u.Id), cancellationToken);
         return users.ConvertAll(u => new UserSummary(u.Id, u.FirstName, u.LastName, u.Status));
     }
 }

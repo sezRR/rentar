@@ -10,11 +10,11 @@ namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
 public sealed record GetCarsQuery;
 
-public sealed class GetCarsQueryHandler(ICarDal carDal) : IQueryHandler<GetCarsQuery, List<Car>>
+public sealed class GetCarsQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarsQuery, List<Car>>
 {
     [PerformanceAspect(5)]
     public Task<List<Car>> HandleAsync(GetCarsQuery query, CancellationToken cancellationToken = default)
     {
-        return carDal.GetAllAsync(cancellationToken);
+        return carRepository.GetAllAsync(cancellationToken);
     }
 }

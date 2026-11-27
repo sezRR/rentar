@@ -22,24 +22,24 @@ namespace Rentar.Modules.Companies.Application.Employees.Commands;
 /// </remarks>
 public sealed record RemoveUserFromCompaniesCommand(int UserId);
 
-public sealed class RemoveUserFromCompaniesCommandHandler(IEmployeeDal employeeDal, IEventPublisher eventPublisher)
+public sealed class RemoveUserFromCompaniesCommandHandler(IEmployeeRepository employeeRepository, IEventPublisher eventPublisher)
     : ICommandHandler<RemoveUserFromCompaniesCommand>
 {
     [TransactionScopeAspect]
     public async Task HandleAsync(RemoveUserFromCompaniesCommand command, CancellationToken cancellationToken = default)
     {
-        var employments = await employeeDal.GetAllAsync(e => e.UserId == command.UserId, cancellationToken);
+        var employments = await employeeRepository.GetAllAsync(e => e.UserId == command.UserId, cancellationToken);
 
         foreach (var employment in employments.OrderBy(e => e.CompanyId))
         {
-            var employees = await employeeDal.GetByCompanyAsync(employment.CompanyId, cancellationToken);
+            var employees = await employeeRepository.GetByCompanyAsync(employment.CompanyId, cancellationToken);
             if (FullAccess.IsLastHeldBy(employees.Single(e => e.Id == employment.Id), employees))
             {
                 throw new BusinessRuleException(Messages.CompanyNeedsFullAccessEmployee);
             }
 
             // The database removes the role grants with the employee.
-            await employeeDal.DeleteAsync(e => e.Id == employment.Id, cancellationToken);
+            await employeeRepository.DeleteAsync(e => e.Id == employment.Id, cancellationToken);
 
             await eventPublisher.PublishAsync(new EmployeeRemovedEvent(employment.CompanyId, employment.UserId), cancellationToken);
         }

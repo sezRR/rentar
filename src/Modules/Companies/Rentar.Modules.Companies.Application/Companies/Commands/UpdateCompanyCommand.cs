@@ -20,13 +20,13 @@ public sealed class UpdateCompanyCommandValidator : UseCaseValidator<UpdateCompa
     public UpdateCompanyCommandValidator() => RuleFor(c => c.Name).ValidCompanyName();
 }
 
-public sealed class UpdateCompanyCommandHandler(ICompanyDal companyDal, IEmployeeDal employeeDal) : ICommandHandler<UpdateCompanyCommand>
+public sealed class UpdateCompanyCommandHandler(ICompanyRepository companyRepository, IEmployeeRepository employeeRepository) : ICommandHandler<UpdateCompanyCommand>
 {
     public async Task HandleAsync(UpdateCompanyCommand command, CancellationToken cancellationToken = default)
     {
-        var actor = await employeeDal.RequirePermissionAsync(
+        var actor = await employeeRepository.RequirePermissionAsync(
             command.CompanyId, command.ActorUserId, CompanyPermissions.CompanyManage, cancellationToken);
 
-        await companyDal.UpdateAsync(actor.Company.Renamed(command.Name), cancellationToken);
+        await companyRepository.UpdateAsync(actor.Company.Renamed(command.Name), cancellationToken);
     }
 }

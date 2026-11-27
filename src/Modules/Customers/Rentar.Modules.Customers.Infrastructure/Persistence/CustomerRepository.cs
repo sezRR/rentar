@@ -5,6 +5,6 @@ using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Customers.Infrastructure.Persistence;
 
-public class EfCustomerDal(IDbContextFactory<CustomersDbContext> contextFactory) : EfEntityRepositoryBase<Customer, CustomersDbContext>(contextFactory), ICustomerDal
+public class CustomerRepository(IDbContextFactory<CustomersDbContext> contextFactory) : EfEntityRepositoryBase<Customer, CustomersDbContext>(contextFactory), ICustomerRepository
 {
 }

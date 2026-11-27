@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Customers.Application;
 
-public class CustomersModuleApi(ICustomerDal customerDal) : ICustomersModuleApi
+public class CustomersModuleApi(ICustomerRepository customerRepository) : ICustomersModuleApi
 {
     public async Task<IReadOnlyList<CustomerSummary>> GetCustomersAsync(
         IReadOnlyCollection<int> customerIds,
@@ -20,19 +20,19 @@ public class CustomersModuleApi(ICustomerDal customerDal) : ICustomersModuleApi
         }
 
         var ids = customerIds.ToArray();
-        var customers = await customerDal.GetAllAsync(c => ids.Contains(c.Id), cancellationToken);
+        var customers = await customerRepository.GetAllAsync(c => ids.Contains(c.Id), cancellationToken);
         return customers.ConvertAll(ToSummary);
     }
 
     public async Task<IReadOnlyList<CustomerSummary>> GetCompanyCustomersAsync(int companyId, CancellationToken cancellationToken = default)
     {
-        var customers = await customerDal.GetAllAsync(c => c.CompanyId == companyId, cancellationToken);
+        var customers = await customerRepository.GetAllAsync(c => c.CompanyId == companyId, cancellationToken);
         return customers.ConvertAll(ToSummary);
     }
 
     public async Task<CustomerSummary> GetUserCustomerAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var customer = await customerDal.GetAsync(c => c.UserId == userId, cancellationToken);
+        var customer = await customerRepository.GetAsync(c => c.UserId == userId, cancellationToken);
         return customer is null ? null : ToSummary(customer);
     }
 

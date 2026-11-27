@@ -3,6 +3,6 @@ using Rentar.Shared.Application.Data;
 
 namespace Rentar.Modules.Fleet.Application.Common.Interfaces;
 
-public interface ICarImageDal : IEntityRepository<CarImage>
+public interface IColorRepository : IEntityRepository<Color>
 {
 }

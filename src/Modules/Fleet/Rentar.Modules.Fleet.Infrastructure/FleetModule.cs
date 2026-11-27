@@ -34,10 +34,10 @@ public sealed class FleetModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfBrandDal>().As<IBrandDal>().SingleInstance();
-        builder.RegisterType<EfColorDal>().As<IColorDal>().SingleInstance();
-        builder.RegisterType<EfCarDal>().As<ICarDal>().SingleInstance();
-        builder.RegisterType<EfCarImageDal>().As<ICarImageDal>().SingleInstance();
+        builder.RegisterType<BrandRepository>().As<IBrandRepository>().SingleInstance();
+        builder.RegisterType<ColorRepository>().As<IColorRepository>().SingleInstance();
+        builder.RegisterType<CarRepository>().As<ICarRepository>().SingleInstance();
+        builder.RegisterType<CarImageRepository>().As<ICarImageRepository>().SingleInstance();
         builder.RegisterType<LocalImageStorage>().As<IImageStorage>().SingleInstance();
         builder.RegisterType<FleetModuleApi>().As<IFleetModuleApi>().SingleInstance();
 

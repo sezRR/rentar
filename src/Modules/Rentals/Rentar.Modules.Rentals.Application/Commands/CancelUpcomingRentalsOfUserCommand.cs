@@ -15,7 +15,7 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 public sealed record CancelUpcomingRentalsOfUserCommand(int UserId);
 
 public sealed class CancelUpcomingRentalsOfUserCommandHandler(
-    IRentalDal rentalDal,
+    IRentalRepository rentalRepository,
     ICustomersModuleApi customersModule,
     TimeProvider timeProvider) : ICommandHandler<CancelUpcomingRentalsOfUserCommand>
 {
@@ -30,13 +30,13 @@ public sealed class CancelUpcomingRentalsOfUserCommandHandler(
 
         // Rental dates are local wall-clock times, so they are compared with the local time.
         var now = timeProvider.GetLocalNow().DateTime;
-        var upcoming = await rentalDal.GetAllAsync(
+        var upcoming = await rentalRepository.GetAllAsync(
             r => r.CustomerId == customer.CustomerId && r.RentDate > now && r.Status != RentalStatus.Cancelled,
             cancellationToken);
 
         foreach (var rental in upcoming)
         {
-            await rentalDal.UpdateAsync(rental.Cancelled(), cancellationToken);
+            await rentalRepository.UpdateAsync(rental.Cancelled(), cancellationToken);
         }
     }
 }

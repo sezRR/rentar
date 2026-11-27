@@ -5,6 +5,6 @@ using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Fleet.Infrastructure.Persistence;
 
-public class EfColorDal(IDbContextFactory<FleetDbContext> contextFactory) : EfEntityRepositoryBase<Color, FleetDbContext>(contextFactory), IColorDal
+public class CarImageRepository(IDbContextFactory<FleetDbContext> contextFactory) : EfEntityRepositoryBase<CarImage, FleetDbContext>(contextFactory), ICarImageRepository
 {
 }

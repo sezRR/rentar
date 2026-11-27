@@ -31,7 +31,7 @@ public sealed class FindeksModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfCustomerScoreDal>().As<ICustomerScoreDal>().SingleInstance();
+        builder.RegisterType<CustomerScoreRepository>().As<ICustomerScoreRepository>().SingleInstance();
         builder.RegisterType<FindeksModuleApi>().As<IFindeksModuleApi>().SingleInstance();
 
         builder.RegisterUseCases(typeof(CalculateFindeksRatingQuery).Assembly);

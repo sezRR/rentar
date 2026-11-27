@@ -15,12 +15,12 @@ namespace Rentar.Modules.Companies.Application.Roles.Queries;
 /// </summary>
 public sealed record GetRolesQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetRolesQueryHandler(IEmployeeDal employeeDal, IRoleDal roleDal) : IQueryHandler<GetRolesQuery, Page<Role>>
+public sealed class GetRolesQueryHandler(IEmployeeRepository employeeRepository, IRoleRepository roleRepository) : IQueryHandler<GetRolesQuery, Page<Role>>
 {
     public async Task<Page<Role>> HandleAsync(GetRolesQuery query, CancellationToken cancellationToken = default)
     {
-        await employeeDal.RequireEmployeeAsync(query.CompanyId, query.ActorUserId, cancellationToken);
+        await employeeRepository.RequireEmployeeAsync(query.CompanyId, query.ActorUserId, cancellationToken);
 
-        return await roleDal.GetPageAsync(r => r.CompanyId == query.CompanyId, query.Page, cancellationToken);
+        return await roleRepository.GetPageAsync(r => r.CompanyId == query.CompanyId, query.Page, cancellationToken);
     }
 }

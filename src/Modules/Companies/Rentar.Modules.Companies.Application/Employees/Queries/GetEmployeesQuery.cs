@@ -20,14 +20,14 @@ namespace Rentar.Modules.Companies.Application.Employees.Queries;
 /// </summary>
 public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetEmployeesQueryHandler(IEmployeeDal employeeDal, IIdentityModuleApi identityModule)
+public sealed class GetEmployeesQueryHandler(IEmployeeRepository employeeRepository, IIdentityModuleApi identityModule)
     : IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>>
 {
     public async Task<Page<EmployeeDetailResponse>> HandleAsync(GetEmployeesQuery query, CancellationToken cancellationToken = default)
     {
-        await employeeDal.RequirePermissionAsync(query.CompanyId, query.ActorUserId, CompanyPermissions.EmployeesRead, cancellationToken);
+        await employeeRepository.RequirePermissionAsync(query.CompanyId, query.ActorUserId, CompanyPermissions.EmployeesRead, cancellationToken);
 
-        var employees = await employeeDal.GetPageByCompanyAsync(query.CompanyId, query.Page, cancellationToken);
+        var employees = await employeeRepository.GetPageByCompanyAsync(query.CompanyId, query.Page, cancellationToken);
 
         // An employee only holds the id of its Identity user, so the names come through that module's public API.
         var users = (await identityModule.GetUsersAsync(employees.Items.Select(e => e.UserId).Distinct().ToList(), cancellationToken))

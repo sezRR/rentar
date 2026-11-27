@@ -3,6 +3,6 @@ using Rentar.Shared.Application.Data;
 
 namespace Rentar.Modules.Companies.Application.Common.Interfaces;
 
-public interface IRoleDal : IEntityRepository<Role>
+public interface IRoleRepository : IEntityRepository<Role>
 {
 }

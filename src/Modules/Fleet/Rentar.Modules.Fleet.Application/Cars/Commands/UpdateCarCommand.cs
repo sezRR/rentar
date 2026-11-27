@@ -28,11 +28,11 @@ public sealed class UpdateCarCommandValidator : UseCaseValidator<UpdateCarComman
     }
 }
 
-public sealed class UpdateCarCommandHandler(ICarDal carDal, IBrandDal brandDal, IColorDal colorDal) : ICommandHandler<UpdateCarCommand>
+public sealed class UpdateCarCommandHandler(ICarRepository carRepository, IBrandRepository brandRepository, IColorRepository colorRepository) : ICommandHandler<UpdateCarCommand>
 {
     public async Task HandleAsync(UpdateCarCommand command, CancellationToken cancellationToken = default)
     {
-        await CarReferences.EnsureExistAsync(brandDal, colorDal, command.BrandId, command.ColorId, cancellationToken);
+        await CarReferences.EnsureExistAsync(brandRepository, colorRepository, command.BrandId, command.ColorId, cancellationToken);
 
         var car = new Car(
             command.BrandId,
@@ -45,6 +45,6 @@ public sealed class UpdateCarCommandHandler(ICarDal carDal, IBrandDal brandDal, 
             Id = command.Id
         };
 
-        await carDal.UpdateAsync(car, cancellationToken);
+        await carRepository.UpdateAsync(car, cancellationToken);
     }
 }

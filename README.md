@@ -377,7 +377,7 @@ while one is, so no rental is left pointing at a car that is gone. Calculating a
 - Each module's `Persistence/Configurations` holds an `IEntityTypeConfiguration<T>` per entity that needs more than the
   conventions, and its context applies them with `ApplyConfigurationsFromAssembly`. Domain projects compile with
   `<Nullable>annotations</Nullable>`, so a `string` property is a required column and only a `string?` may be `NULL`.
-- Queries follow navigations instead of writing joins, e.g. `car.Brand.BrandName` in `EfCarDal`, and
+- Queries follow navigations instead of writing joins, e.g. `car.Brand.BrandName` in `CarRepository`, and
   `u.OperationClaims` reads through the join table. Contexts live for one operation, so queries run without tracking.
 - A handler checks what it needs from stored data before writing, so a request the keys would refuse gets an answer
   instead of a database error.
@@ -460,7 +460,7 @@ public sealed class CreateBrandCommandValidator : UseCaseValidator<CreateBrandCo
     public CreateBrandCommandValidator() => RuleFor(b => b.BrandName).ValidBrandName();
 }
 
-public sealed class CreateBrandCommandHandler(IBrandDal brandDal) : ICommandHandler<CreateBrandCommand, Brand>
+public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<CreateBrandCommand, Brand>
 {
     public async Task<Brand> HandleAsync(CreateBrandCommand command, CancellationToken cancellationToken = default) { ... }
 }
@@ -478,7 +478,7 @@ public sealed class CreateBrandCommandHandler(IBrandDal brandDal) : ICommandHand
   The folders sit inside the entity folder where a module has one (`Fleet.Application/Cars/Queries`), and the
   namespace follows the folder.
 - What use cases share sits under the Application project's `Common` folder: the interfaces Infrastructure implements
-  (`Common/Interfaces/ICarDal.cs`, `IImageStorage`, `ITokenHelper`) and the read models queries answer with,
+  (`Common/Interfaces/ICarRepository.cs`, `IImageStorage`, `ITokenHelper`) and the read models queries answer with,
   named `<Name>Response` (`Common/Models/CarDetailResponse.cs`). There are no DTOs.
 - Endpoints, module APIs and event handlers inject the handler they need, e.g.
   `ICommandHandler<CreateBrandCommand, Brand>`. There is no mediator.

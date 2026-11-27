@@ -13,18 +13,18 @@ internal static class CarReferences
     /// such a car too; asking first turns that into an answer the caller can act on.
     /// </summary>
     public static async Task EnsureExistAsync(
-        IBrandDal brandDal,
-        IColorDal colorDal,
+        IBrandRepository brandRepository,
+        IColorRepository colorRepository,
         int brandId,
         int colorId,
         CancellationToken cancellationToken)
     {
-        if (!await brandDal.AnyAsync(b => b.Id == brandId, cancellationToken))
+        if (!await brandRepository.AnyAsync(b => b.Id == brandId, cancellationToken))
         {
             throw new BusinessRuleException(Messages.BrandNotFound);
         }
 
-        if (!await colorDal.AnyAsync(c => c.Id == colorId, cancellationToken))
+        if (!await colorRepository.AnyAsync(c => c.Id == colorId, cancellationToken))
         {
             throw new BusinessRuleException(Messages.ColorNotFound);
         }

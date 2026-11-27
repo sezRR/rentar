@@ -11,10 +11,10 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// <summary>Every rental, cancelled ones included, or one page of them.</summary>
 public sealed record GetRentalsQuery(PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetRentalsQueryHandler(IRentalDal rentalDal) : IQueryHandler<GetRentalsQuery, Page<Rental>>
+public sealed class GetRentalsQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalsQuery, Page<Rental>>
 {
     public Task<Page<Rental>> HandleAsync(GetRentalsQuery query, CancellationToken cancellationToken = default)
     {
-        return rentalDal.GetPageAsync(query.Page, cancellationToken);
+        return rentalRepository.GetPageAsync(query.Page, cancellationToken);
     }
 }

@@ -28,15 +28,15 @@ public sealed class UpdateUserCommandValidator : UseCaseValidator<UpdateUserComm
     }
 }
 
-public sealed class UpdateUserCommandHandler(IUserDal userDal) : ICommandHandler<UpdateUserCommand, User>
+public sealed class UpdateUserCommandHandler(IUserRepository userRepository) : ICommandHandler<UpdateUserCommand, User>
 {
     public async Task<User> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken = default)
     {
-        var stored = await userDal.GetAsync(u => u.Id == command.Id, cancellationToken)
+        var stored = await userRepository.GetAsync(u => u.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(Messages.UserNotFound);
 
         // The unique index refuses it too; asking first turns that into an answer the caller can act on.
-        if (await userDal.AnyAsync(u => u.Email == command.Email && u.Id != command.Id, cancellationToken))
+        if (await userRepository.AnyAsync(u => u.Email == command.Email && u.Id != command.Id, cancellationToken))
         {
             throw new ConflictException(Messages.UserAlreadyExists);
         }
@@ -45,7 +45,7 @@ public sealed class UpdateUserCommandHandler(IUserDal userDal) : ICommandHandler
 
         var user = stored.WithDetails(command.FirstName, command.LastName, command.Email, passwordHash, passwordSalt);
 
-        await userDal.UpdateAsync(user, cancellationToken);
+        await userRepository.UpdateAsync(user, cancellationToken);
         return user;
     }
 }

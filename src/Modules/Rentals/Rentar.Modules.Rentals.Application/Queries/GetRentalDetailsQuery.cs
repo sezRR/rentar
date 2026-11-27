@@ -16,12 +16,12 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// </summary>
 public sealed record GetRentalDetailsQuery(PageRequest Page = null) : IPagedQuery;
 
-public sealed class GetRentalDetailsQueryHandler(IRentalDal rentalDal)
+public sealed class GetRentalDetailsQueryHandler(IRentalRepository rentalRepository)
     : IQueryHandler<GetRentalDetailsQuery, Page<RentalDetailResponse>>
 {
     public async Task<Page<RentalDetailResponse>> HandleAsync(GetRentalDetailsQuery query, CancellationToken cancellationToken = default)
     {
-        var rentals = await rentalDal.GetPageAsync(r => r.Status != RentalStatus.Cancelled, query.Page, cancellationToken);
+        var rentals = await rentalRepository.GetPageAsync(r => r.Status != RentalStatus.Cancelled, query.Page, cancellationToken);
 
         // A rental keeps its own copy of what the other modules said when it was booked, so none of them is asked.
         return rentals.Map(rental => new RentalDetailResponse

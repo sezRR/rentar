@@ -13,10 +13,10 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// </summary>
 public sealed record GetRentalByCarQuery(int CarId);
 
-public sealed class GetRentalByCarQueryHandler(IRentalDal rentalDal) : IQueryHandler<GetRentalByCarQuery, Rental>
+public sealed class GetRentalByCarQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalByCarQuery, Rental>
 {
     public Task<Rental> HandleAsync(GetRentalByCarQuery query, CancellationToken cancellationToken = default)
     {
-        return rentalDal.GetAsync(r => r.CarId == query.CarId && r.Status != RentalStatus.Cancelled, cancellationToken);
+        return rentalRepository.GetAsync(r => r.CarId == query.CarId && r.Status != RentalStatus.Cancelled, cancellationToken);
     }
 }

@@ -24,11 +24,11 @@ public sealed class CheckCarAvailabilityQueryValidator : UseCaseValidator<CheckC
     }
 }
 
-public sealed class CheckCarAvailabilityQueryHandler(IRentalDal rentalDal) : IQueryHandler<CheckCarAvailabilityQuery, bool>
+public sealed class CheckCarAvailabilityQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<CheckCarAvailabilityQuery, bool>
 {
     public async Task<bool> HandleAsync(CheckCarAvailabilityQuery query, CancellationToken cancellationToken = default)
     {
-        var overlaps = await rentalDal.AnyAsync(
+        var overlaps = await rentalRepository.AnyAsync(
             r => r.CarId == query.CarId
                 && r.Status != RentalStatus.Cancelled
                 && r.ReturnDate >= query.RentDate

@@ -5,7 +5,7 @@ using Rentar.Shared.Infrastructure.Persistence;
 
 namespace Rentar.Modules.Companies.Infrastructure.Persistence;
 
-public class EfRoleDal(IDbContextFactory<CompaniesDbContext> contextFactory)
-    : EfEntityRepositoryBase<Role, CompaniesDbContext>(contextFactory), IRoleDal
+public class RoleRepository(IDbContextFactory<CompaniesDbContext> contextFactory)
+    : EfEntityRepositoryBase<Role, CompaniesDbContext>(contextFactory), IRoleRepository
 {
 }

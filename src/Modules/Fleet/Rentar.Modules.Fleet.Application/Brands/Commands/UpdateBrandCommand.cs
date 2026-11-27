@@ -17,10 +17,10 @@ public sealed class UpdateBrandCommandValidator : UseCaseValidator<UpdateBrandCo
     }
 }
 
-public sealed class UpdateBrandCommandHandler(IBrandDal brandDal) : ICommandHandler<UpdateBrandCommand>
+public sealed class UpdateBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<UpdateBrandCommand>
 {
     public Task HandleAsync(UpdateBrandCommand command, CancellationToken cancellationToken = default)
     {
-        return brandDal.UpdateAsync(new Brand(command.BrandName) { Id = command.Id }, cancellationToken);
+        return brandRepository.UpdateAsync(new Brand(command.BrandName) { Id = command.Id }, cancellationToken);
     }
 }

@@ -61,7 +61,7 @@ public sealed class IdentityModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfUserDal>().As<IUserDal>().SingleInstance();
+        builder.RegisterType<UserRepository>().As<IUserRepository>().SingleInstance();
         builder.RegisterType<JwtHelper>().As<ITokenHelper>().SingleInstance();
         builder.RegisterType<IdentityModuleApi>().As<IIdentityModuleApi>().SingleInstance();
 

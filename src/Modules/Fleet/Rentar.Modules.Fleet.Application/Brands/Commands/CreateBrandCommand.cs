@@ -18,12 +18,12 @@ public sealed class CreateBrandCommandValidator : UseCaseValidator<CreateBrandCo
     }
 }
 
-public sealed class CreateBrandCommandHandler(IBrandDal brandDal) : ICommandHandler<CreateBrandCommand, Brand>
+public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<CreateBrandCommand, Brand>
 {
     public async Task<Brand> HandleAsync(CreateBrandCommand command, CancellationToken cancellationToken = default)
     {
         var brand = new Brand(command.BrandName);
-        await brandDal.AddAsync(brand, cancellationToken);
+        await brandRepository.AddAsync(brand, cancellationToken);
         return brand;
     }
 }

@@ -31,7 +31,7 @@ public sealed class CustomersModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfCustomerDal>().As<ICustomerDal>().SingleInstance();
+        builder.RegisterType<CustomerRepository>().As<ICustomerRepository>().SingleInstance();
         builder.RegisterType<CustomersModuleApi>().As<ICustomersModuleApi>().SingleInstance();
 
         builder.RegisterUseCases(typeof(GetCustomersQuery).Assembly);

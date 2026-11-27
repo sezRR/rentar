@@ -31,24 +31,24 @@ public sealed class AddEmployeeCommandValidator : UseCaseValidator<AddEmployeeCo
     public AddEmployeeCommandValidator() => RuleFor(e => e.RoleIds).NotEmpty();
 }
 
-public sealed class AddEmployeeCommandHandler(IEmployeeDal employeeDal, IRoleDal roleDal, IIdentityModuleApi identityModule)
+public sealed class AddEmployeeCommandHandler(IEmployeeRepository employeeRepository, IRoleRepository roleRepository, IIdentityModuleApi identityModule)
     : ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse>
 {
     public async Task<EmployeeDetailResponse> HandleAsync(AddEmployeeCommand command, CancellationToken cancellationToken = default)
     {
-        var actor = await employeeDal.RequirePermissionAsync(
+        var actor = await employeeRepository.RequirePermissionAsync(
             command.CompanyId, command.ActorUserId, CompanyPermissions.EmployeesManage, cancellationToken);
 
         var user = await identityModule.RequireActiveUserAsync(command.UserId, cancellationToken);
 
         // The unique index refuses it too; asking first turns that into an answer the caller can act on.
-        if (await employeeDal.AnyAsync(e => e.CompanyId == command.CompanyId && e.UserId == command.UserId, cancellationToken))
+        if (await employeeRepository.AnyAsync(e => e.CompanyId == command.CompanyId && e.UserId == command.UserId, cancellationToken))
         {
             throw new ConflictException(Messages.UserAlreadyEmployee);
         }
 
         var roleIds = command.RoleIds.Distinct().ToArray();
-        var roles = await roleDal.GetAllAsync(r => r.CompanyId == command.CompanyId && roleIds.Contains(r.Id), cancellationToken);
+        var roles = await roleRepository.GetAllAsync(r => r.CompanyId == command.CompanyId && roleIds.Contains(r.Id), cancellationToken);
         if (roles.Count != roleIds.Length)
         {
             throw new BusinessRuleException(Messages.RoleNotFound);
@@ -60,7 +60,7 @@ public sealed class AddEmployeeCommandHandler(IEmployeeDal employeeDal, IRoleDal
         }
 
         var employee = new Employee(command.CompanyId, command.UserId, roles);
-        await employeeDal.AddWithRolesAsync(employee, cancellationToken);
+        await employeeRepository.AddWithRolesAsync(employee, cancellationToken);
 
         return new EmployeeDetailResponse(employee.Id, employee.CompanyId, employee.UserId, user.FirstName, user.LastName, roles);
     }

@@ -12,16 +12,16 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 /// </summary>
 public sealed record CancelRentalCommand(int RentalId);
 
-public sealed class CancelRentalCommandHandler(IRentalDal rentalDal) : ICommandHandler<CancelRentalCommand>
+public sealed class CancelRentalCommandHandler(IRentalRepository rentalRepository) : ICommandHandler<CancelRentalCommand>
 {
     public async Task HandleAsync(CancelRentalCommand command, CancellationToken cancellationToken = default)
     {
-        var rental = await rentalDal.GetAsync(r => r.Id == command.RentalId, cancellationToken);
+        var rental = await rentalRepository.GetAsync(r => r.Id == command.RentalId, cancellationToken);
         if (rental is not { Status: RentalStatus.Pending })
         {
             return;
         }
 
-        await rentalDal.UpdateAsync(rental.Cancelled(), cancellationToken);
+        await rentalRepository.UpdateAsync(rental.Cancelled(), cancellationToken);
     }
 }

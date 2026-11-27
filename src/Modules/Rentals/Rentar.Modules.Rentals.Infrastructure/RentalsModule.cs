@@ -31,7 +31,7 @@ public sealed class RentalsModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfRentalDal>().As<IRentalDal>().SingleInstance();
+        builder.RegisterType<RentalRepository>().As<IRentalRepository>().SingleInstance();
         builder.RegisterType<RentalsModuleApi>().As<IRentalsModuleApi>().SingleInstance();
 
         builder.RegisterUseCases(typeof(GetRentalsQuery).Assembly);

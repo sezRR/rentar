@@ -14,7 +14,7 @@ namespace Rentar.Modules.Fleet.Application.Cars.Commands;
 /// </summary>
 public sealed record DeleteCarCommand(int Id);
 
-public sealed class DeleteCarCommandHandler(ICarDal carDal, ICarImageDal carImageDal, IImageStorage imageStorage, IRentalsModuleApi rentalsModule)
+public sealed class DeleteCarCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, IRentalsModuleApi rentalsModule)
     : ICommandHandler<DeleteCarCommand>
 {
     [TransactionScopeAspect]
@@ -26,11 +26,11 @@ public sealed class DeleteCarCommandHandler(ICarDal carDal, ICarImageDal carImag
             throw new ConflictException(Messages.CarHasRentals);
         }
 
-        var images = await carImageDal.GetAllAsync(c => c.CarId == command.Id, cancellationToken);
+        var images = await carImageRepository.GetAllAsync(c => c.CarId == command.Id, cancellationToken);
 
         // The database deletes the car's image rows with it (cascade); their files are deleted here. The file storage
         // takes part in the transaction, so the files only go once the car is gone for good.
-        await carDal.DeleteAsync(c => c.Id == command.Id, cancellationToken);
+        await carRepository.DeleteAsync(c => c.Id == command.Id, cancellationToken);
 
         foreach (var image in images)
         {

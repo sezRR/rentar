@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Rentar.Modules.Fleet.Application.Common.Interfaces;
 
-public interface ICarDal : IEntityRepository<Car>
+public interface ICarRepository : IEntityRepository<Car>
 {
     Task<List<CarDetailResponse>> GetCarDetailsAsync(Expression<Func<Car, bool>> filter, CancellationToken cancellationToken = default);
 

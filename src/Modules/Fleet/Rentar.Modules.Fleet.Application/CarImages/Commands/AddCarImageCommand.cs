@@ -17,14 +17,14 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// </summary>
 public sealed record AddCarImageCommand(int CarId, FileUpload File);
 
-public sealed class AddCarImageCommandHandler(ICarDal carDal, ICarImageDal carImageDal, IImageStorage imageStorage, TimeProvider timeProvider)
+public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<AddCarImageCommand, CarImage>
 {
     [TransactionScopeAspect]
     public async Task<CarImage> HandleAsync(AddCarImageCommand command, CancellationToken cancellationToken = default)
     {
         // An image belongs to a stored car; the foreign key refuses any other.
-        var car = await carDal.GetWithImagesAsync(command.CarId, cancellationToken)
+        var car = await carRepository.GetWithImagesAsync(command.CarId, cancellationToken)
             ?? throw new NotFoundException(Messages.TheCarNotFound);
 
         // Asked before the file is looked at or stored; the car asks again when it makes the image.
@@ -42,7 +42,7 @@ public sealed class AddCarImageCommandHandler(ICarDal carDal, ICarImageDal carIm
 
         var carImage = car.NewImage(imagePath, timeProvider.GetUtcNow());
 
-        await carImageDal.AddAsync(carImage, cancellationToken);
+        await carImageRepository.AddAsync(carImage, cancellationToken);
         return carImage;
     }
 }

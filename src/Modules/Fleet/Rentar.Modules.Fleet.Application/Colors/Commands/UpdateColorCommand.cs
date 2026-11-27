@@ -10,7 +10,7 @@ namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 /// <summary>Replaces the color; throws <see cref="BusinessRuleException"/> when the name is shorter than two characters.</summary>
 public sealed record UpdateColorCommand(int Id, string ColorName);
 
-public sealed class UpdateColorCommandHandler(IColorDal colorDal) : ICommandHandler<UpdateColorCommand>
+public sealed class UpdateColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<UpdateColorCommand>
 {
     public async Task HandleAsync(UpdateColorCommand command, CancellationToken cancellationToken = default)
     {
@@ -19,6 +19,6 @@ public sealed class UpdateColorCommandHandler(IColorDal colorDal) : ICommandHand
         // FluentValidation error body instead.
         var color = new Color(command.ColorName) { Id = command.Id };
 
-        await colorDal.UpdateAsync(color, cancellationToken);
+        await colorRepository.UpdateAsync(color, cancellationToken);
     }
 }

@@ -19,12 +19,12 @@ public sealed class CreateColorCommandValidator : UseCaseValidator<CreateColorCo
     }
 }
 
-public sealed class CreateColorCommandHandler(IColorDal colorDal) : ICommandHandler<CreateColorCommand, Color>
+public sealed class CreateColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<CreateColorCommand, Color>
 {
     public async Task<Color> HandleAsync(CreateColorCommand command, CancellationToken cancellationToken = default)
     {
         var color = new Color(command.ColorName);
-        await colorDal.AddAsync(color, cancellationToken);
+        await colorRepository.AddAsync(color, cancellationToken);
         return color;
     }
 }

@@ -37,7 +37,7 @@ public sealed class CreateRentalCommandValidator : UseCaseValidator<CreateRental
 }
 
 public sealed class CreateRentalCommandHandler(
-    IRentalDal rentalDal,
+    IRentalRepository rentalRepository,
     IQueryHandler<GetRentalSnapshotQuery, RentalSnapshotResponse> getSnapshot,
     IEventPublisher eventPublisher) : ICommandHandler<CreateRentalCommand, Rental>
 {
@@ -49,9 +49,9 @@ public sealed class CreateRentalCommandHandler(
     {
         var snapshot = await getSnapshot.HandleAsync(new GetRentalSnapshotQuery(command.CarId, command.CustomerId), cancellationToken);
 
-        await rentalDal.LockBookingsAsync(command.CarId, command.CustomerId, cancellationToken);
+        await rentalRepository.LockBookingsAsync(command.CarId, command.CustomerId, cancellationToken);
 
-        if (await rentalDal.AnyAsync(
+        if (await rentalRepository.AnyAsync(
             r => r.CarId == command.CarId
                 && r.Status != RentalStatus.Cancelled
                 && r.ReturnDate >= command.RentDate
@@ -62,7 +62,7 @@ public sealed class CreateRentalCommandHandler(
         }
 
         // Customers enforces one account per user, so reserving the customer also reserves that user's period.
-        if (await rentalDal.AnyAsync(
+        if (await rentalRepository.AnyAsync(
             r => r.CustomerId == command.CustomerId
                 && r.Status != RentalStatus.Cancelled
                 && r.ReturnDate >= command.RentDate
@@ -81,7 +81,7 @@ public sealed class CreateRentalCommandHandler(
             snapshot.Customer,
             snapshot.DailyPrice);
 
-        await rentalDal.AddAsync(rental, cancellationToken);
+        await rentalRepository.AddAsync(rental, cancellationToken);
 
         await eventPublisher.PublishAsync(
             new RentalCreatedEvent(rental.Id, rental.CarId, rental.CustomerId, rental.RentDate, rental.ReturnDate),

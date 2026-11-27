@@ -21,7 +21,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 public sealed record GetCompanyRentalsQuery(int ActorUserId, int CompanyId, PageRequest Page = null) : IPagedQuery;
 
 public sealed class GetCompanyRentalsQueryHandler(
-    IRentalDal rentalDal,
+    IRentalRepository rentalRepository,
     ICompaniesModuleApi companiesModule,
     ICustomersModuleApi customersModule) : IQueryHandler<GetCompanyRentalsQuery, Page<Rental>>
 {
@@ -45,6 +45,6 @@ public sealed class GetCompanyRentalsQueryHandler(
             return new Page<Rental>([], null);
         }
 
-        return await rentalDal.GetPageAsync(r => customerIds.Contains(r.CustomerId), query.Page, cancellationToken);
+        return await rentalRepository.GetPageAsync(r => customerIds.Contains(r.CustomerId), query.Page, cancellationToken);
     }
 }

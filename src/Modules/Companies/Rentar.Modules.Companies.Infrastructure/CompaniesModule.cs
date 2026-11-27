@@ -32,9 +32,9 @@ public sealed class CompaniesModule : IModule
 
     public void ConfigureContainer(ContainerBuilder builder)
     {
-        builder.RegisterType<EfCompanyDal>().As<ICompanyDal>().SingleInstance();
-        builder.RegisterType<EfEmployeeDal>().As<IEmployeeDal>().SingleInstance();
-        builder.RegisterType<EfRoleDal>().As<IRoleDal>().SingleInstance();
+        builder.RegisterType<CompanyRepository>().As<ICompanyRepository>().SingleInstance();
+        builder.RegisterType<EmployeeRepository>().As<IEmployeeRepository>().SingleInstance();
+        builder.RegisterType<RoleRepository>().As<IRoleRepository>().SingleInstance();
         builder.RegisterType<CompaniesModuleApi>().As<ICompaniesModuleApi>().SingleInstance();
 
         builder.RegisterUseCases(typeof(GetCompaniesByUserQuery).Assembly);
