@@ -142,6 +142,8 @@ public class MaintenanceTests(RentarApiFactory factory) : V2TestBase(factory)
     [InlineData("/openapi/v2.json")]
     [InlineData("/not-an-api")]
     [InlineData("/api/v2/not-an-endpoint")]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
     public async Task Maintenance_DoesNotReplaceNonApiOrNotFoundResponses(string path)
     {
         FreezeAt("22:30");

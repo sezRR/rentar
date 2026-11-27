@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Rentar.Api.Observability;
 using Rentar.Api.OpenApi;
 using Rentar.Modules.Companies.Infrastructure;
 using Rentar.Modules.Customers.Infrastructure;
@@ -37,6 +38,8 @@ IModule[] modules =
     new PaymentsModule(),
     new FindeksModule()
 ];
+
+builder.AddObservability();
 
 builder.Services.AddSharedInfrastructure();
 builder.Services.AddApiErrorHandling();
@@ -111,6 +114,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapEndpoints();
+
+app.MapHealthEndpoints();
 
 await app.RunAsync();
 

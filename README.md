@@ -30,6 +30,7 @@ Requirements: .NET 10 SDK, Docker.
 
 ```bash
 # 1. start PostgreSQL (defaults: rentar/rentar/rentar on port 5432, override via .env)
+#    and the Aspire dashboard, which shows the API's telemetry at http://localhost:18888
 docker compose up -d
 
 # 2. run the API - in Development it applies every module's pending migrations on startup
@@ -45,6 +46,22 @@ The browser origins CORS allows are listed under `Cors:AllowedOrigins` (the Angu
 The JWT signing key, `TokenOptions:SecurityKey`, is only in `appsettings.Development.json`. Every other environment
 must be given its own key of at least 32 bytes, e.g. through the `TokenOptions__SecurityKey` environment variable or a
 secret store; without one the host refuses to start. Token expirations are answered in UTC.
+
+**Health and telemetry**
+
+`GET /health/live` answers `200 Healthy` while the process serves requests and checks nothing else; `GET /health/ready`
+answers `200 Healthy` only while the database is reachable, and `503 Unhealthy` otherwise. Neither needs a token or is
+gated by maintenance, so they suit liveness and readiness probes.
+
+The host records OpenTelemetry logs, metrics (ASP.NET Core, HTTP client, .NET runtime, Npgsql) and traces (requests
+other than the health probes, outgoing HTTP calls, database commands). It exports them over OTLP only when a collector
+is configured with the standard variables, e.g. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`. The service is
+named `Rentar.Api`. The `Rentar.Api` launch profile, which `dotnet run` uses, sets that endpoint, and
+`docker compose up -d` starts the .NET Aspire dashboard listening on it, so locally the traces, metrics and logs show up
+at http://localhost:18888. The dashboard is bound to localhost and secured: the page asks for the login token it prints
+at start (`docker compose logs aspire-dashboard`), OTLP only accepts the API key the launch profile sends
+(`OTEL_EXPORTER_OTLP_HEADERS`, overridable with `OTLP_API_KEY` in `.env`), and its telemetry HTTP API is off. Tests
+start their hosts without the launch profile, so they export nothing.
 
 **Development sample data**
 
