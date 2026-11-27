@@ -41,12 +41,15 @@ public sealed class CreateRentalCommandHandler(
     IQueryHandler<GetRentalSnapshotQuery, RentalSnapshotResponse> getSnapshot,
     IEventPublisher eventPublisher) : ICommandHandler<CreateRentalCommand, Rental>
 {
-    // Exclusion constraints arbitrate concurrent bookings; read committed lets a losing insert report that conflict
-    // rather than aborting a serializable snapshot. The rental and its outbox event still commit together.
+    // Bookings of the same car or customer take turns (LockBookingsAsync), and read committed lets each one's check see
+    // the bookings committed before its turn. The exclusion constraints still refuse an overlap that gets past the
+    // check. The rental and its outbox event commit together.
     [TransactionScopeAspect(IsolationLevel.ReadCommitted)]
     public async Task<Rental> HandleAsync(CreateRentalCommand command, CancellationToken cancellationToken = default)
     {
         var snapshot = await getSnapshot.HandleAsync(new GetRentalSnapshotQuery(command.CarId, command.CustomerId), cancellationToken);
+
+        await rentalDal.LockBookingsAsync(command.CarId, command.CustomerId, cancellationToken);
 
         if (await rentalDal.AnyAsync(
             r => r.CarId == command.CarId

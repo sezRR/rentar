@@ -12,6 +12,22 @@ namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 
 public class EfRentalDal(IDbContextFactory<RentalsDbContext> contextFactory) : EfEntityRepositoryBase<Rental, RentalsDbContext>(contextFactory), IRentalDal
 {
+    // Advisory lock classes, so a car and a customer with the same id are locked independently.
+    private const int CarBookings = 72630001;
+    private const int CustomerBookings = 72630002;
+
+    /// <remarks>
+    /// Transaction-level advisory locks, taken car first, then customer, by every booking, so two bookings never wait
+    /// on each other. Without them, two overlapping inserts can each wait for the other's exclusion check until
+    /// PostgreSQL aborts one as a deadlock.
+    /// </remarks>
+    public async Task LockBookingsAsync(int carId, int customerId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({CarBookings}, {carId})", cancellationToken);
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({CustomerBookings}, {customerId})", cancellationToken);
+    }
+
     public override async Task AddAsync(Rental entity, CancellationToken cancellationToken = default)
     {
         try
