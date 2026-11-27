@@ -4,6 +4,8 @@ using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using System.Threading;
 using System.Threading.Tasks;
+using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 
@@ -12,6 +14,7 @@ public sealed record UpdateColorCommand(int Id, string ColorName);
 
 public sealed class UpdateColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<UpdateColorCommand>
 {
+    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
     public async Task HandleAsync(UpdateColorCommand command, CancellationToken cancellationToken = default)
     {
         // No validator on purpose: v1 has always answered a short name with the color's own refusal

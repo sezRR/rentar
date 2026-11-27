@@ -5,6 +5,7 @@ using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using System.Threading;
 using System.Threading.Tasks;
+using Rentar.Shared.Application.Aspects.Caching;
 
 namespace Rentar.Modules.Fleet.Application.Cars.Commands;
 
@@ -17,6 +18,7 @@ public sealed record DeleteCarCommand(int Id);
 public sealed class DeleteCarCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, IRentalsModuleApi rentalsModule)
     : ICommandHandler<DeleteCarCommand>
 {
+    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
     [TransactionScopeAspect]
     public async Task HandleAsync(DeleteCarCommand command, CancellationToken cancellationToken = default)
     {

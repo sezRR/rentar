@@ -1,4 +1,3 @@
-using Rentar.Modules.Fleet.Application.Cars.Queries;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.Aspects.Caching;
@@ -34,12 +33,7 @@ public sealed class CreateCarCommandValidator : UseCaseValidator<CreateCarComman
 
 public sealed class CreateCarCommandHandler(ICarRepository carRepository, IBrandRepository brandRepository, IColorRepository colorRepository) : ICommandHandler<CreateCarCommand, Car>
 {
-    /// <summary>
-    /// Matches the cache keys of the car queries, e.g. <see cref="GetCarsByBrandQueryHandler"/>, so a new car shows up at once.
-    /// </summary>
-    private const string CarQueries = @"Rentar\.Modules\.Fleet\.Application\.Cars\.Queries\.";
-
-    [CacheRemoveAspect(CarQueries)]
+    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
     public async Task<Car> HandleAsync(CreateCarCommand command, CancellationToken cancellationToken = default)
     {
         await CarReferences.EnsureExistAsync(brandRepository, colorRepository, command.BrandId, command.ColorId, cancellationToken);

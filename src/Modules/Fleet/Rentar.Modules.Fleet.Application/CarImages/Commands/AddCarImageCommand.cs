@@ -6,6 +6,8 @@ using Rentar.Shared.Kernel.Exceptions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 
@@ -20,6 +22,7 @@ public sealed record AddCarImageCommand(int CarId, FileUpload File);
 public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICarImageRepository carImageRepository, IImageStorage imageStorage, TimeProvider timeProvider)
     : ICommandHandler<AddCarImageCommand, CarImage>
 {
+    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
     [TransactionScopeAspect]
     public async Task<CarImage> HandleAsync(AddCarImageCommand command, CancellationToken cancellationToken = default)
     {

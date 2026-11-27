@@ -78,6 +78,63 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
     }
 
     [Fact]
+    public async Task GetAll_ByBrand_IsRefreshedAfterUpdatingOrDeletingACar()
+    {
+        var brand = await CreateBrandAsync();
+        var color = await CreateColorAsync();
+        var car = await CreateCarAsync(brand.Id, color.Id, "Corolla 1.6");
+        Assert.Equal(["Corolla 1.6"], await DescriptionsAsync($"/api/v2/cars?brandId={brand.Id}"));
+
+        var update = await Client.PutJsonAsync($"/api/v2/cars/{car.Id}", new CarRequest(brand.Id, color.Id, 2024, 1200m, "Corolla Hybrid", 800));
+        Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+        Assert.Equal(["Corolla Hybrid"], await DescriptionsAsync($"/api/v2/cars?brandId={brand.Id}"));
+
+        var delete = await Client.DeleteResourceAsync($"/api/v2/cars/{car.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        Assert.Empty(await DescriptionsAsync($"/api/v2/cars?brandId={brand.Id}"));
+    }
+
+    [Fact]
+    public async Task GetAll_ByBrand_IsRefreshedAfterRenamingTheBrandOrTheColor()
+    {
+        var car = await CreateCarAsync();
+        Assert.Equal(("Toyota", "Red"), await BrandAndColorOfAsync(car));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/brands/{car.BrandId}", new BrandRequest("Lexus"))).StatusCode);
+        Assert.Equal(("Lexus", "Red"), await BrandAndColorOfAsync(car));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/colors/{car.ColorId}", new ColorRequest("Crimson"))).StatusCode);
+        Assert.Equal(("Lexus", "Crimson"), await BrandAndColorOfAsync(car));
+    }
+
+    [Fact]
+    public async Task GetAll_ByBrand_IsRefreshedAfterTheCarsImagesChange()
+    {
+        var car = await CreateCarAsync();
+        Assert.Null(await ImagePathOfAsync(car));
+
+        var image = await (await UploadImageAsync(car.Id, "first.png", TestImages.Png)).ReadAsAsync<CarImageBody>();
+        Assert.Equal(image.ImagePath, await ImagePathOfAsync(car));
+
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(TestImages.Jpeg), "file", "new.jpg");
+        var replace = await Client.PutAsync($"/api/v2/cars/{car.Id}/images/{image.Id}", form, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NoContent, replace.StatusCode);
+        var replaced = await ImagePathOfAsync(car);
+        Assert.NotEqual(image.ImagePath, replaced);
+        Assert.EndsWith(".jpg", replaced);
+
+        var delete = await Client.DeleteResourceAsync($"/api/v2/cars/{car.Id}/images/{image.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        Assert.Null(await ImagePathOfAsync(car));
+
+        await UploadImageAsync(car.Id, "second.png", TestImages.Png);
+        Assert.NotNull(await ImagePathOfAsync(car));
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.DeleteResourceAsync($"/api/v2/cars/{car.Id}/images")).StatusCode);
+        Assert.Null(await ImagePathOfAsync(car));
+    }
+
+    [Fact]
     public async Task Delete_RemovesTheCarWithItsImagesAndTheirFiles()
     {
         var car = await CreateCarAsync();
@@ -204,6 +261,26 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         Assert.Equal(first.ImagePath, fetched.ImagePath);
 
         await Client.DeleteResourceAsync($"/api/v2/cars/{car.Id}/images");
+    }
+
+    /// <summary>The car as the brand's list answers it: the list a cache could answer stale.</summary>
+    private async Task<CarResponse> InBrandListAsync(CarResponse car)
+    {
+        var response = await Client.GetJsonAsync($"/api/v2/cars?brandId={car.BrandId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return Assert.Single(await response.ReadItemsAsync<CarResponse>(), listed => listed.Id == car.Id);
+    }
+
+    private async Task<(string Brand, string Color)> BrandAndColorOfAsync(CarResponse car)
+    {
+        var listed = await InBrandListAsync(car);
+        return (listed.BrandName, listed.ColorName);
+    }
+
+    private async Task<string> ImagePathOfAsync(CarResponse car)
+    {
+        return (await InBrandListAsync(car)).ImagePath;
     }
 
     private async Task<List<string>> DescriptionsAsync(string url)

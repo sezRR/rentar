@@ -3,6 +3,8 @@ using Rentar.Shared.Application.Aspects.Transaction;
 using Rentar.Shared.Application.UseCases;
 using System.Threading;
 using System.Threading.Tasks;
+using Rentar.Shared.Application.Aspects.Caching;
+using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 
@@ -11,6 +13,7 @@ public sealed record DeleteCarImagesOfCarCommand(int CarId);
 
 public sealed class DeleteCarImagesOfCarCommandHandler(ICarImageRepository carImageRepository, IImageStorage imageStorage) : ICommandHandler<DeleteCarImagesOfCarCommand>
 {
+    [CacheRemoveAspect(CarQueryCache.Pattern, Priority = CarQueryCache.Priority)]
     [TransactionScopeAspect]
     public async Task HandleAsync(DeleteCarImagesOfCarCommand command, CancellationToken cancellationToken = default)
     {
