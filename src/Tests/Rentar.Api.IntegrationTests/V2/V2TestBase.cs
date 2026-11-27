@@ -9,6 +9,7 @@ using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Queries;
 using Rentar.Modules.Identity.Presentation.Endpoints.V2;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -117,6 +118,27 @@ public abstract class V2TestBase(RentarApiFactory factory) : IntegrationTestBase
 
         var token = await response.ReadAsAsync<AccessToken>();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
+    }
+
+    /// <summary>An access token for the user, signed in with <see cref="Password"/>, for a request sent as them.</summary>
+    protected async Task<string> AccessTokenAsync(string email)
+    {
+        var response = await Client.PostJsonAsync("/api/v2/auth/tokens", new VerifyCredentialsQuery(email, Password));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.ReadAsAsync<AccessToken>()).Token;
+    }
+
+    /// <summary>Sends every request at once, once all of them are ready, and answers their responses in order.</summary>
+    protected static async Task<T[]> ConcurrentlyAsync<T>(IEnumerable<Func<Task<T>>> requests)
+    {
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = requests.Select(async request =>
+        {
+            await start.Task.WaitAsync(TestContext.Current.CancellationToken);
+            return await request();
+        }).ToList();
+        start.SetResult();
+        return await Task.WhenAll(running);
     }
 
     protected async Task<UserResponse> SignInAsNewUserAsync(string email, string firstName = "Sezer")

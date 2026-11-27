@@ -564,7 +564,15 @@ Each rule has one home, chosen by what it needs:
 - Attributes on a handler's `HandleAsync`, applied by the decorators above:
   - `[Transactional]` runs the handler in a `TransactionScope` that flows across awaits
     (`TransactionScopeAsyncFlowOption.Enabled`) and commits once its task succeeds. Repositories open one context
-    after another and Npgsql hands each the transaction's connection, so the transaction stays local.
+    after another and Npgsql hands each the transaction's connection, so the transaction stays local; two
+    connections open at once would need a distributed transaction, which fails. The level is read committed
+    (`TransactionalAttribute.DefaultIsolationLevel`), as are the transactions event handlers and development seeding
+    run in, since a use case can only join a transaction at its own level. Under serializable PostgreSQL aborted one
+    of two concurrent requests with SQLSTATE 40001, which nothing retried, so its client got a 500.
+  - A use case whose check a concurrent one could make stale takes a transaction-level advisory lock first
+    (`AdvisoryLocks`, one class per kind of thing locked), so the two take turns and the second answers with the use
+    case's own refusal: bookings lock their car and customer, an image upload its car (at most five images), and
+    removing an employee its company (one employee keeps every permission).
   - `[Cached(tag, minutes)]` answers a query from `HybridCache` (in memory), keyed by the query's type and its JSON,
     e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the cancellation token is not part of the
     key. Concurrent misses for one query run the handler once.

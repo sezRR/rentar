@@ -30,8 +30,12 @@ public sealed class RemoveUserFromCompaniesCommandHandler(IEmployeeRepository em
     {
         var employments = await employeeRepository.GetAllAsync(e => e.UserId == command.UserId, cancellationToken);
 
+        // Company by company in id order, so two removals spanning the same companies lock them in the same order.
         foreach (var employment in employments.OrderBy(e => e.CompanyId))
         {
+            // Removals from the company take turns, so two owners leaving at once can not both see the other stay.
+            await employeeRepository.LockRemovalsAsync(employment.CompanyId, cancellationToken);
+
             var employees = await employeeRepository.GetByCompanyAsync(employment.CompanyId, cancellationToken);
             if (FullAccess.IsLastHeldBy(employees.Single(e => e.Id == employment.Id), employees))
             {

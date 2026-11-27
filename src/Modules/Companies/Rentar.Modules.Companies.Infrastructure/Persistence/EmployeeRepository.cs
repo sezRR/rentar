@@ -51,4 +51,10 @@ public class EmployeeRepository(IDbContextFactory<CompaniesDbContext> contextFac
         context.Employees.Add(employee);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task LockRemovalsAsync(int companyId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        await context.Database.LockAsync(AdvisoryLocks.CompanyEmployees, companyId, cancellationToken);
+    }
 }

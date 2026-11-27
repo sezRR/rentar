@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -191,6 +193,40 @@ public class EmployeesEndpointsTests(RentarApiFactory factory) : V2TestBase(fact
         await AssertProblemAsync(await Client.GetJsonAsync($"/api/v2/companies/{company.Id}"), HttpStatusCode.NotFound);
     }
 
+    /// <summary>
+    /// Each of a company's two owners leaves at the same time as the other. Either may go first; the other is then the
+    /// last owner and stays. Several companies at once, so the removals overlap in at least some of them.
+    /// </summary>
+    [Fact]
+    public async Task ConcurrentRemovals_OfBothOwners_LeaveOneOwner()
+    {
+        var removals = new List<(int CompanyId, Func<Task<HttpResponseMessage>> Remove)>();
+        for (var index = 0; index < 4; index++)
+        {
+            await SignInAsNewUserAsync($"first-owner{index}@example.com");
+            var company = await RegisterCompanyAsync($"Company {index}");
+            var first = Assert.Single(await EmployeesAsync(company.Id));
+            var secondUser = await CreateUserAsync($"second-owner{index}@example.com");
+            var second = await AddEmployeeAsync(company.Id, secondUser.Id, "Owner");
+
+            foreach (var (employeeId, email) in new[] { (first.Id, $"first-owner{index}@example.com"), (second.Id, $"second-owner{index}@example.com") })
+            {
+                var token = await AccessTokenAsync(email);
+                removals.Add((company.Id, () => DeleteAsAsync($"/api/v2/companies/{company.Id}/employees/{employeeId}", token)));
+            }
+        }
+
+        var responses = await ConcurrentlyAsync(removals.Select(removal => removal.Remove));
+
+        foreach (var company in removals.Select((removal, index) => (removal.CompanyId, Response: responses[index])).GroupBy(pair => pair.CompanyId))
+        {
+            Assert.Single(company, pair => pair.Response.StatusCode == HttpStatusCode.NoContent);
+            var refused = Assert.Single(company, pair => pair.Response.StatusCode != HttpStatusCode.NoContent).Response;
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, Messages.CompanyNeedsFullAccessEmployee);
+            Assert.Equal(1, await Factory.CountAsync($"""SELECT count(*) FROM companies."Employees" WHERE "CompanyId" = {company.Key}"""));
+        }
+    }
+
     [Fact]
     public async Task Remove_AnOwnerByAnAdmin_IsForbidden()
     {
@@ -281,6 +317,13 @@ public class EmployeesEndpointsTests(RentarApiFactory factory) : V2TestBase(fact
         await DeliverEventsAsync();
 
         Assert.Null((await CustomerAsync(customer.Id)).CompanyId);
+    }
+
+    private async Task<HttpResponseMessage> DeleteAsAsync(string url, string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await Client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private async Task<CustomerBody> CustomerAsync(int customerId)

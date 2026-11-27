@@ -80,6 +80,26 @@ public class CarImagesEndpointsTests(RentarApiFactory factory) : V2TestBase(fact
         Assert.Equal(5, (await ImagesAsync(car.Id)).Count);
     }
 
+    [Fact]
+    public async Task ConcurrentUploads_StillStopAtFiveImagesPerCar()
+    {
+        var car = await CreateCarAsync();
+        for (var image = 1; image <= 3; image++)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await UploadDefaultImageAsync(car.Id)).StatusCode);
+        }
+
+        var responses = await ConcurrentlyAsync(Enumerable.Repeat(() => UploadDefaultImageAsync(car.Id), 6));
+
+        Assert.Equal(2, responses.Count(response => response.StatusCode == HttpStatusCode.Created));
+        foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
+        {
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, DomainMessages.CarImageLimitReached);
+        }
+
+        Assert.Equal(5, (await ImagesAsync(car.Id)).Count);
+    }
+
     [Theory]
     [InlineData("car.png", nameof(TestImages.Png))]
     [InlineData("car.jpg", nameof(TestImages.Jpeg))]

@@ -26,4 +26,10 @@ public interface IEmployeeRepository : IEntityRepository<Employee>
 
     /// <summary>Stores a new employee and grants it its <see cref="Employee.Roles"/>, which must be stored already.</summary>
     Task AddWithRolesAsync(Employee employee, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Waits until no other transaction is removing one of the company's employees, and keeps others waiting until
+    /// this one ends, so the employees it reads stay the company's until it removes one. Only inside a transaction.
+    /// </summary>
+    Task LockRemovalsAsync(int companyId, CancellationToken cancellationToken = default);
 }

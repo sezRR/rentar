@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using Rentar.Shared.Application.Transactions;
 using System;
 using System.Linq;
 using System.Threading;
@@ -32,7 +33,7 @@ public static partial class DevelopmentSeedingExtensions
             var seeders = scope.ServiceProvider.GetServices<IDevelopmentDataSeeder>().OrderBy(seeder => seeder.Order).ToList();
             using (var transaction = new TransactionScope(
                 TransactionScopeOption.RequiresNew,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted, Timeout = TransactionManager.DefaultTimeout },
+                new TransactionOptions { IsolationLevel = TransactionalAttribute.DefaultIsolationLevel, Timeout = TransactionManager.DefaultTimeout },
                 TransactionScopeAsyncFlowOption.Enabled))
             {
                 // Closing the connection returns it to Npgsql's ambient-transaction pool; the module contexts reuse it.

@@ -28,6 +28,9 @@ public sealed class RemoveEmployeeCommandHandler(IEmployeeRepository employeeRep
     [Transactional]
     public async Task HandleAsync(RemoveEmployeeCommand command, CancellationToken cancellationToken = default)
     {
+        // Removals from the company take turns, so two owners leaving at once can not both see the other stay.
+        await employeeRepository.LockRemovalsAsync(command.CompanyId, cancellationToken);
+
         var actor = await employeeRepository.RequirePermissionAsync(
             command.CompanyId, command.ActorUserId, CompanyPermissions.EmployeesManage, cancellationToken);
 

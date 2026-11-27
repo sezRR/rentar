@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rentar.Shared.Application.Events;
+using Rentar.Shared.Application.Transactions;
+using Rentar.Shared.Infrastructure.UseCases;
 using Rentar.Shared.Kernel.Events;
 using System;
 using System.Collections.Concurrent;
@@ -9,7 +11,6 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Transactions;
 
 namespace Rentar.Shared.Infrastructure.Messaging;
 
@@ -47,7 +48,8 @@ public sealed partial class IntegrationEventDispatcher(
 
             try
             {
-                using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+                // At the level use cases run at, so the use case the handler runs can join it.
+                using var scope = UseCaseTransaction.Begin(TransactionalAttribute.DefaultIsolationLevel);
 
                 if (!await inbox.HasHandledAsync(messageId, handlerName, cancellationToken))
                 {

@@ -46,6 +46,12 @@ public class CarRepository(IDbContextFactory<FleetDbContext> contextFactory) : E
         return await context.Cars.Include(car => car.Images).SingleOrDefaultAsync(car => car.Id == id, cancellationToken);
     }
 
+    public async Task LockImagesAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        await context.Database.LockAsync(AdvisoryLocks.CarImages, id, cancellationToken);
+    }
+
     /// <summary>
     /// Follows the navigations, which EF turns into joins: the required brand and color, and the first image uploaded.
     /// Only the columns the response needs are read.

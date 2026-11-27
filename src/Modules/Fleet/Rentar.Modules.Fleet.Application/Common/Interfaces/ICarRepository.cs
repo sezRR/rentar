@@ -27,4 +27,10 @@ public interface ICarRepository : IEntityRepository<Car>
 
     /// <summary>The car with its <see cref="Car.Images"/>, or <c>null</c> when there is no car with that id.</summary>
     Task<Car> GetWithImagesAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Waits until no other transaction is adding an image to the car, and keeps others waiting until this one ends,
+    /// so its count of the car's images stays right until it adds one. Only inside a transaction.
+    /// </summary>
+    Task LockImagesAsync(int id, CancellationToken cancellationToken = default);
 }

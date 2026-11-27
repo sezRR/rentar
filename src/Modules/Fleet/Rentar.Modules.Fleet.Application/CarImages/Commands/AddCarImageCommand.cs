@@ -26,6 +26,9 @@ public sealed class AddCarImageCommandHandler(ICarRepository carRepository, ICar
     [Transactional]
     public async Task<CarImage> HandleAsync(AddCarImageCommand command, CancellationToken cancellationToken = default)
     {
+        // Concurrent uploads to the car take turns, so each counts the images the ones before it added.
+        await carRepository.LockImagesAsync(command.CarId, cancellationToken);
+
         // An image belongs to a stored car; the foreign key refuses any other.
         var car = await carRepository.GetWithImagesAsync(command.CarId, cancellationToken)
             ?? throw new NotFoundException(Messages.TheCarNotFound);

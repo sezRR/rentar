@@ -217,6 +217,16 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }
     }
 
+    /// <summary>The number a <c>SELECT count(*)</c> answers.</summary>
+    public async Task<long> CountAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     /// <summary>The messages in a module's outbox, oldest first.</summary>
     public async Task<List<OutboxRow>> OutboxAsync(string schema)
     {
