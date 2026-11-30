@@ -11,8 +11,6 @@ namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 public sealed record GetCarsByBrandQuery(int BrandId, PageRequest? Page = null) : IPagedQuery, ICachedQuery
 {
     public static string CacheTag => CarQueryCache.Tag;
-
-    public static TimeSpan CacheDuration { get; } = TimeSpan.FromMinutes(10);
 }
 
 public sealed class GetCarsByBrandQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>>

@@ -10,5 +10,5 @@ public interface ICachedQuery
 {
     static abstract string CacheTag { get; }
 
-    static abstract TimeSpan CacheDuration { get; }
+    static virtual TimeSpan CacheDuration { get; } = TimeSpan.FromMinutes(10);
 }
