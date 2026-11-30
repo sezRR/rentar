@@ -1,0 +1,24 @@
+using Rentar.Modules.Fleet.Application.Common.Interfaces;
+using Rentar.Shared.Application.UseCases;
+using Rentar.Shared.Application.Caching;
+using Rentar.Modules.Fleet.Application.Cars;
+
+namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
+
+/// <summary>Deletes every image of the car and their files, all or nothing. A car without images is left as it is.</summary>
+public sealed record DeleteCarImagesOfCarCommand(int CarId) : ICommand, IInvalidatesCache
+{
+    public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
+}
+
+public sealed class DeleteCarImagesOfCarCommandHandler(ICarImageRepository carImageRepository, IImageStorage imageStorage) : ICommandHandler<DeleteCarImagesOfCarCommand>
+{
+    public async Task HandleAsync(DeleteCarImagesOfCarCommand command, CancellationToken cancellationToken = default)
+    {
+        foreach (var carImage in await carImageRepository.GetAllAsync(c => c.CarId == command.CarId, cancellationToken))
+        {
+            await carImageRepository.DeleteAsync(carImage, cancellationToken);
+            imageStorage.Delete(carImage.ImagePath);
+        }
+    }
+}

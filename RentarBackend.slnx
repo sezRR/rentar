@@ -1,0 +1,72 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Bootstrapper/">
+    <Project Path="src/Bootstrapper/Rentar.Api/Rentar.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Companies/">
+    <Project Path="src/Modules/Companies/Rentar.Modules.Companies.Application/Rentar.Modules.Companies.Application.csproj" />
+    <Project Path="src/Modules/Companies/Rentar.Modules.Companies.Contracts/Rentar.Modules.Companies.Contracts.csproj" />
+    <Project Path="src/Modules/Companies/Rentar.Modules.Companies.Domain/Rentar.Modules.Companies.Domain.csproj" />
+    <Project Path="src/Modules/Companies/Rentar.Modules.Companies.Infrastructure/Rentar.Modules.Companies.Infrastructure.csproj" />
+    <Project Path="src/Modules/Companies/Rentar.Modules.Companies.Presentation/Rentar.Modules.Companies.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Customers/">
+    <Project Path="src/Modules/Customers/Rentar.Modules.Customers.Application/Rentar.Modules.Customers.Application.csproj" />
+    <Project Path="src/Modules/Customers/Rentar.Modules.Customers.Contracts/Rentar.Modules.Customers.Contracts.csproj" />
+    <Project Path="src/Modules/Customers/Rentar.Modules.Customers.Domain/Rentar.Modules.Customers.Domain.csproj" />
+    <Project Path="src/Modules/Customers/Rentar.Modules.Customers.Infrastructure/Rentar.Modules.Customers.Infrastructure.csproj" />
+    <Project Path="src/Modules/Customers/Rentar.Modules.Customers.Presentation/Rentar.Modules.Customers.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Findeks/">
+    <Project Path="src/Modules/Findeks/Rentar.Modules.Findeks.Application/Rentar.Modules.Findeks.Application.csproj" />
+    <Project Path="src/Modules/Findeks/Rentar.Modules.Findeks.Contracts/Rentar.Modules.Findeks.Contracts.csproj" />
+    <Project Path="src/Modules/Findeks/Rentar.Modules.Findeks.Domain/Rentar.Modules.Findeks.Domain.csproj" />
+    <Project Path="src/Modules/Findeks/Rentar.Modules.Findeks.Infrastructure/Rentar.Modules.Findeks.Infrastructure.csproj" />
+    <Project Path="src/Modules/Findeks/Rentar.Modules.Findeks.Presentation/Rentar.Modules.Findeks.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Fleet/">
+    <Project Path="src/Modules/Fleet/Rentar.Modules.Fleet.Application/Rentar.Modules.Fleet.Application.csproj" />
+    <Project Path="src/Modules/Fleet/Rentar.Modules.Fleet.Contracts/Rentar.Modules.Fleet.Contracts.csproj" />
+    <Project Path="src/Modules/Fleet/Rentar.Modules.Fleet.Domain/Rentar.Modules.Fleet.Domain.csproj" />
+    <Project Path="src/Modules/Fleet/Rentar.Modules.Fleet.Infrastructure/Rentar.Modules.Fleet.Infrastructure.csproj" />
+    <Project Path="src/Modules/Fleet/Rentar.Modules.Fleet.Presentation/Rentar.Modules.Fleet.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Rentar.Modules.Identity.Application/Rentar.Modules.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/Rentar.Modules.Identity.Contracts/Rentar.Modules.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Rentar.Modules.Identity.Domain/Rentar.Modules.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/Rentar.Modules.Identity.Infrastructure/Rentar.Modules.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Identity/Rentar.Modules.Identity.Presentation/Rentar.Modules.Identity.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Payments/">
+    <Project Path="src/Modules/Payments/Rentar.Modules.Payments.Application/Rentar.Modules.Payments.Application.csproj" />
+    <Project Path="src/Modules/Payments/Rentar.Modules.Payments.Contracts/Rentar.Modules.Payments.Contracts.csproj" />
+    <Project Path="src/Modules/Payments/Rentar.Modules.Payments.Domain/Rentar.Modules.Payments.Domain.csproj" />
+    <Project Path="src/Modules/Payments/Rentar.Modules.Payments.Infrastructure/Rentar.Modules.Payments.Infrastructure.csproj" />
+    <Project Path="src/Modules/Payments/Rentar.Modules.Payments.Presentation/Rentar.Modules.Payments.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Rentals/">
+    <Project Path="src/Modules/Rentals/Rentar.Modules.Rentals.Application/Rentar.Modules.Rentals.Application.csproj" />
+    <Project Path="src/Modules/Rentals/Rentar.Modules.Rentals.Contracts/Rentar.Modules.Rentals.Contracts.csproj" />
+    <Project Path="src/Modules/Rentals/Rentar.Modules.Rentals.Domain/Rentar.Modules.Rentals.Domain.csproj" />
+    <Project Path="src/Modules/Rentals/Rentar.Modules.Rentals.Infrastructure/Rentar.Modules.Rentals.Infrastructure.csproj" />
+    <Project Path="src/Modules/Rentals/Rentar.Modules.Rentals.Presentation/Rentar.Modules.Rentals.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Rentar.Shared.Application/Rentar.Shared.Application.csproj" />
+    <Project Path="src/Shared/Rentar.Shared.Infrastructure/Rentar.Shared.Infrastructure.csproj" />
+    <Project Path="src/Shared/Rentar.Shared.Kernel/Rentar.Shared.Kernel.csproj" />
+    <Project Path="src/Shared/Rentar.Shared.Presentation/Rentar.Shared.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Tests/">
+    <Project Path="src/Tests/Rentar.Api.IntegrationTests/Rentar.Api.IntegrationTests.csproj" />
+    <Project Path="src/Tests/Rentar.ArchitectureTests/Rentar.ArchitectureTests.csproj" />
+    <Project Path="src/Tests/Rentar.Domain.UnitTests/Rentar.Domain.UnitTests.csproj" />
+  </Folder>
+</Solution>

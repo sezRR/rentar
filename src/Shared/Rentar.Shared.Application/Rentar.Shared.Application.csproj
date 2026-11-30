@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cross-cutting application concerns shared by module Application layers: use case interfaces and the behaviors that wrap them (validation, caching, the transaction), the unit of work, and the markers that opt a use case into caching. -->
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="ZiggyCreatures.FusionCache" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rentar.Shared.Kernel\Rentar.Shared.Kernel.csproj" />
+  </ItemGroup>
+
+</Project>

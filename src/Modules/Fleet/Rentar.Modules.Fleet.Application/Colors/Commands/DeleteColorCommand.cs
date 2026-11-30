@@ -1,0 +1,22 @@
+using Rentar.Modules.Fleet.Application.Common.Interfaces;
+using Rentar.Shared.Application.UseCases;
+using Rentar.Shared.Kernel.Exceptions;
+
+namespace Rentar.Modules.Fleet.Application.Colors.Commands;
+
+/// <summary>Deletes the color; throws <see cref="ConflictException"/> while a car still has it.</summary>
+public sealed record DeleteColorCommand(int Id) : ICommand;
+
+public sealed class DeleteColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<DeleteColorCommand>
+{
+    public async Task HandleAsync(DeleteColorCommand command, CancellationToken cancellationToken = default)
+    {
+        // The foreign key refuses it too; asking first turns that into an answer the caller can act on.
+        if (await colorRepository.AnyAsync(c => c.Id == command.Id && c.Cars.Any(), cancellationToken))
+        {
+            throw new ConflictException(Messages.ColorHasCars);
+        }
+
+        await colorRepository.DeleteAsync(c => c.Id == command.Id, cancellationToken);
+    }
+}

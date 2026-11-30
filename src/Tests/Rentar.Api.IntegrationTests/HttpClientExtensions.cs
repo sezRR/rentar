@@ -1,0 +1,71 @@
+using Rentar.Shared.Presentation.Endpoints;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Xunit;
+
+namespace Rentar.Api.IntegrationTests;
+
+/// <summary>
+/// Thin wrappers that hand the ambient test cancellation token to every HTTP call.
+/// </summary>
+public static class HttpClientExtensions
+{
+    private static readonly JsonSerializerOptions Options = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        // The API writes enums by name.
+        options.Converters.Add(new JsonStringEnumConverter());
+
+        return options;
+    }
+
+    extension(HttpClient client)
+    {
+        public Task<HttpResponseMessage> GetJsonAsync(string url)
+        {
+            return client.GetAsync(url, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> PostJsonAsync(string url, object body)
+        {
+            return client.PostAsJsonAsync(url, body, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> PutJsonAsync(string url, object body)
+        {
+            return client.PutAsJsonAsync(url, body, TestContext.Current.CancellationToken);
+        }
+
+        public Task<HttpResponseMessage> DeleteResourceAsync(string url)
+        {
+            return client.DeleteAsync(url, TestContext.Current.CancellationToken);
+        }
+    }
+
+    extension(HttpResponseMessage response)
+    {
+        public async Task<T> ReadAsAsync<T>()
+        {
+            var json = await response.ReadTextAsync();
+            return JsonSerializer.Deserialize<T>(json, Options)!;
+        }
+
+        /// <summary>The items of one page of a v2 list, which answers <c>{ items, page: { hasMore, nextCursor } }</c>.</summary>
+        public async Task<List<T>> ReadItemsAsync<T>()
+        {
+            return (await response.ReadAsAsync<PagedResponse<T>>()).Items;
+        }
+
+        public Task<string> ReadTextAsync()
+        {
+            return response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        }
+    }
+}
