@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -9,15 +8,18 @@ using Rentar.Modules.Identity.Application.Common.Interfaces;
 using Rentar.Modules.Identity.Infrastructure.Security;
 using Rentar.Modules.Payments.Application.Common.Interfaces;
 using Rentar.Modules.Rentals.Domain;
+using Rentar.Shared.Infrastructure.Caching;
 using Rentar.Shared.Infrastructure.Messaging;
 using Rentar.Shared.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
 using Xunit;
+using ZiggyCreatures.Caching.Fusion;
 
 namespace Rentar.Api.IntegrationTests;
 
 /// <summary>
-/// Boots the API in memory against a throwaway PostgreSQL container, with every module's schema migrated.
+/// Boots the API in memory against throwaway PostgreSQL and Redis containers, with every module's schema migrated.
 /// </summary>
 public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -26,6 +28,9 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithUsername("rentar")
         .WithPassword("rentar")
         .Build();
+
+    // The image docker-compose runs. Every host a test builds shares it, as the hosts of one deployment do.
+    private readonly RedisContainer _redis = new RedisBuilder("redis:8-alpine").Build();
 
     private IReadOnlyList<string> _tables = [];
 
@@ -45,7 +50,7 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
 
         // Touching Services builds the host, which picks up the container's connection string below.
         await Services.MigrateModuleDatabasesAsync();
@@ -58,6 +63,7 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{DatabaseConnection.ConnectionStringName}", ConnectionString);
+        builder.UseSetting($"ConnectionStrings:{CachingServiceCollectionExtensions.RedisConnectionStringName}", _redis.GetConnectionString());
         // Only Development's settings carry a signing key, and some tests start hosts in other environments.
         builder.UseSetting($"{TokenOptions.SectionName}:{nameof(TokenOptions.SecurityKey)}", SigningKey);
         builder.UseSetting("Database:MigrateOnStartup", "false");
@@ -95,6 +101,7 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await _redis.DisposeAsync();
     }
 
     /// <summary>
@@ -275,7 +282,7 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>
-    /// Empties every module's tables, the in-process cache, the clock, the payment gateway and the test settings so each
+    /// Empties every module's tables, the cache, the clock, the payment gateway and the test settings so each
     /// test starts from a known state.
     /// </summary>
     public async Task ResetAsync()
@@ -291,11 +298,8 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await using var command = new NpgsqlCommand(truncate, connection);
         await command.ExecuteNonQueryAsync();
 
-        // HybridCache keeps cached answers in the singleton memory cache, which outlives a single test. Cleared rather
-        // than invalidated by tag: tag invalidation compares timestamps from the test clock, which tests move back.
-        if (Services.GetService<IMemoryCache>() is MemoryCache cache)
-        {
-            cache.Clear();
-        }
+        // Cached answers outlive a single test, in each host's memory and in Redis. Removed rather than expired, so no
+        // later read can fall back to them. FusionCache keeps its own time, so the test clock does not affect this.
+        await Services.GetRequiredService<IFusionCache>().ClearAsync(allowFailSafe: false);
     }
 }

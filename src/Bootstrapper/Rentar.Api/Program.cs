@@ -34,7 +34,7 @@ IModule[] modules =
 
 builder.AddObservability();
 
-builder.Services.AddSharedInfrastructure();
+builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddApiErrorHandling();
 builder.Services.AddApiJson();
 builder.Services.AddApiMaintenance();

@@ -3,6 +3,7 @@ using Rentar.Modules.Fleet.Application;
 using Rentar.Modules.Fleet.Application.Common.Interfaces;
 using Rentar.Modules.Fleet.Presentation.Endpoints.V2;
 using Rentar.Modules.Rentals.Application.Commands;
+using Rentar.Shared.Presentation.Endpoints;
 using System.Net;
 using Xunit;
 
@@ -91,6 +92,38 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
 
         Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/colors/{car.ColorId}", new ColorRequest("Crimson"))).StatusCode);
         Assert.Equal(["Changed in the database"], await DescriptionsAsync($"/api/v2/cars?brandId={car.BrandId}"));
+    }
+
+    [Fact]
+    public async Task GetAll_ByBrand_CachesAnEmptyListBriefly_UntilAChangeTheListShows()
+    {
+        var car = await CreateCarAsync();
+        var empty = await CreateBrandAsync("Honda");
+        Assert.Empty(await DescriptionsAsync($"/api/v2/cars?brandId={empty.Id}"));
+
+        await MoveCarBehindTheApiAsync(car.Id, empty.Id);
+        Assert.Empty(await DescriptionsAsync($"/api/v2/cars?brandId={empty.Id}"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.PutJsonAsync($"/api/v2/colors/{car.ColorId}", new ColorRequest("Crimson"))).StatusCode);
+        Assert.Equal(["Corolla 1.6"], await DescriptionsAsync($"/api/v2/cars?brandId={empty.Id}"));
+    }
+
+    [Fact]
+    public async Task GetAll_ByBrand_DoesNotCacheAnEmptyPageAfterACursor()
+    {
+        var brand = await CreateBrandAsync();
+        var other = await CreateBrandAsync("Honda");
+        var color = await CreateColorAsync();
+        await CreateCarAsync(brand.Id, color.Id, "Corolla 1.6");
+        var second = await CreateCarAsync(brand.Id, color.Id, "Corolla 1.8");
+        var first = await (await Client.GetJsonAsync($"/api/v2/cars?brandId={brand.Id}&limit=1")).ReadAsAsync<PagedResponse<CarResponse>>();
+        var next = $"/api/v2/cars?brandId={brand.Id}&limit=1&cursor={first.Page.NextCursor}";
+
+        await MoveCarBehindTheApiAsync(second.Id, other.Id);
+        Assert.Empty(await DescriptionsAsync(next));
+
+        await MoveCarBehindTheApiAsync(second.Id, brand.Id);
+        Assert.Equal(["Corolla 1.8"], await DescriptionsAsync(next));
     }
 
     [Fact]
@@ -277,6 +310,17 @@ public class CarsEndpointsTests(RentarApiFactory factory) : V2TestBase(factory)
         Assert.Equal(first.ImagePath, fetched.ImagePath);
 
         await Client.DeleteResourceAsync($"/api/v2/cars/{car.Id}/images");
+    }
+
+    /// <summary>Gives the car another brand in the database directly, so nothing clears the cache.</summary>
+    private async Task MoveCarBehindTheApiAsync(int carId, int brandId)
+    {
+        await using var connection = new NpgsqlConnection(Factory.ConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand("""UPDATE fleet."Cars" SET "BrandId" = @brand WHERE "Id" = @car""", connection);
+        command.Parameters.AddWithValue("brand", brandId);
+        command.Parameters.AddWithValue("car", carId);
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>The car as the brand's list answers it: the list a cache could answer stale.</summary>

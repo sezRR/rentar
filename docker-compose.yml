@@ -17,6 +17,21 @@ services:
       timeout: 5s
       retries: 5
 
+  # The API's distributed cache (FusionCache's L2) and backplane. Holds nothing that cannot be rebuilt, so it keeps no
+  # volume; bound to localhost and password-protected, like the dashboard below.
+  redis:
+    image: redis:8-alpine
+    container_name: rentar-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-rentar}", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD:-rentar}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # Receives the API's OpenTelemetry traces, metrics and logs over OTLP (port 4317) and shows them at
   # http://localhost:18888, both bound to localhost. The page asks for the login token this container prints at start
   # (docker compose logs aspire-dashboard), OTLP accepts only senders with the API key, and the telemetry HTTP API

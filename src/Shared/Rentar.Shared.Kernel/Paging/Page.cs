@@ -4,9 +4,12 @@ namespace Rentar.Shared.Kernel.Paging;
 /// One page of a list: its <see cref="Items"/>, and the key of its last item when more items follow, which the
 /// next <see cref="PageRequest.After"/> continues from.
 /// </summary>
-public sealed record Page<T>(List<T> Items, int? NextAfter)
+public sealed record Page<T>(List<T> Items, int? NextAfter) : IPage
 {
     public bool HasMore => NextAfter is not null;
+
+    /// <remarks>Implemented explicitly, so a page answered as JSON does not gain a field.</remarks>
+    int IPage.Count => Items.Count;
 
     /// <summary>The same page with each item turned into what <paramref name="map"/> makes of it.</summary>
     public Page<TResult> Map<TResult>(Func<T, TResult> map)

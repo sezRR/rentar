@@ -29,8 +29,8 @@
 Requirements: .NET 10 SDK, Docker.
 
 ```bash
-# 1. start PostgreSQL (defaults: rentar/rentar/rentar on port 5432, override via .env)
-#    and the Aspire dashboard, which shows the API's telemetry at http://localhost:18888
+# 1. start PostgreSQL (defaults: rentar/rentar/rentar on port 5432, override via .env), Redis (port 6379, password
+#    rentar), and the Aspire dashboard, which shows the API's telemetry at http://localhost:18888
 docker compose up -d
 
 # 2. run the API - in Development it applies every module's pending migrations on startup
@@ -40,6 +40,9 @@ dotnet run --project src/Bootstrapper/Rentar.Api
 Connection string lives in `src/Bootstrapper/Rentar.Api/appsettings.json` under `ConnectionStrings:RentarDb`, and can be
 overridden with the `ConnectionStrings__RentarDb` environment variable. A host with neither refuses to start. Only
 `dotnet ef` falls back to the docker-compose defaults when it finds no connection string.
+Redis, the cache's shared level, is reached through `ConnectionStrings:Redis` (`ConnectionStrings__Redis`), set only in
+`appsettings.Development.json`. Without it a host still starts, caching in its own memory only, which suits a single
+host; hosts that run side by side need it, or one host's changes stay hidden behind the others' cached answers.
 The browser origins CORS allows are listed under `Cors:AllowedOrigins` (the Angular dev server,
 `http://localhost:4200`, by default).
 
@@ -53,15 +56,15 @@ secret store; without one the host refuses to start. Token expirations are answe
 answers `200 Healthy` only while the database is reachable, and `503 Unhealthy` otherwise. Neither needs a token or is
 gated by maintenance, so they suit liveness and readiness probes.
 
-The host records OpenTelemetry logs, metrics (ASP.NET Core, HTTP client, .NET runtime, Npgsql) and traces (requests
-other than the health probes, outgoing HTTP calls, database commands). It exports them over OTLP only when a collector
-is configured with the standard variables, e.g. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`. The service is
-named `Rentar.Api`. The `Rentar.Api` launch profile, which `dotnet run` uses, sets that endpoint, and
-`docker compose up -d` starts the .NET Aspire dashboard listening on it, so locally the traces, metrics and logs show up
-at http://localhost:18888. The dashboard is bound to localhost and secured: the page asks for the login token it prints
-at start (`docker compose logs aspire-dashboard`), OTLP only accepts the API key the launch profile sends
-(`OTEL_EXPORTER_OTLP_HEADERS`, overridable with `OTLP_API_KEY` in `.env`), and its telemetry HTTP API is off. Tests
-start their hosts without the launch profile, so they export nothing.
+The host records OpenTelemetry logs, metrics (ASP.NET Core, HTTP client, .NET runtime, Npgsql, FusionCache) and traces
+(requests other than the health probes, outgoing HTTP calls, database commands, cache operations). It exports them over
+OTLP only when a collector is configured with the standard variables, e.g.
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`. The service is named `Rentar.Api`. The `Rentar.Api` launch profile,
+which `dotnet run` uses, sets that endpoint, and `docker compose up -d` starts the .NET Aspire dashboard listening on
+it, so locally the traces, metrics and logs show up at http://localhost:18888. The dashboard is bound to localhost and
+secured: the page asks for the login token it prints at start (`docker compose logs aspire-dashboard`), OTLP only
+accepts the API key the launch profile sends (`OTEL_EXPORTER_OTLP_HEADERS`, overridable with `OTLP_API_KEY` in `.env`),
+and its telemetry HTTP API is off. Tests start their hosts without the launch profile, so they export nothing.
 
 **Development sample data**
 
@@ -142,16 +145,16 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
 
 **Tests**
 
-- `src/Tests/Rentar.Api.IntegrationTests` drives the API in memory (`WebApplicationFactory`) against a throwaway
-  PostgreSQL container started by Testcontainers, so Docker has to be running. Every module's schema is migrated once;
-  each test then truncates all module tables and clears the query cache. Payments go through `TestPaymentGateway`,
-  which takes every payment unless a test makes it decline, in place of the simulated gateway's coin toss. The
-  background delivery is off: a test calls `DeliverEventsAsync()` to let the modules react, so it knows when they have.
-  Maintenance is disabled by default, so the schedule cannot interfere with other scenarios. A test that needs it
-  opens the window at runtime on the shared host (`EnableMaintenance()`, through the factory's `TestSettings`, which
-  every test resets). Only `AnEmptyWindow_IsRejectedAtStartup` builds a host of its own, because startup validation
-  runs only while a host starts. `AHostWithoutAConnectionString_RefusesToStart` builds its own hosts for the same
-  reason.
+- `src/Tests/Rentar.Api.IntegrationTests` drives the API in memory (`WebApplicationFactory`) against throwaway
+  PostgreSQL and Redis containers started by Testcontainers, so Docker has to be running. Every module's schema is
+  migrated once; each test then truncates all module tables and clears the query cache, in memory and in Redis. Payments
+  go through `TestPaymentGateway`, which takes every payment unless a test makes it decline, in place of the simulated
+  gateway's coin toss. The background delivery is off: a test calls `DeliverEventsAsync()` to let the modules react, so
+  it knows when they have. Maintenance is disabled by default, so the schedule cannot interfere with other scenarios. A
+  test that needs it opens the window at runtime on the shared host (`EnableMaintenance()`, through the factory's
+  `TestSettings`, which every test resets). Only `AnEmptyWindow_IsRejectedAtStartup` builds a host of its own, because
+  startup validation runs only while a host starts. `AHostWithoutAConnectionString_RefusesToStart` builds its own hosts
+  for the same reason.
   Development seeding is also disabled by default. Its tests turn it on the same way (`EnableSeeding()`) and seed the
   shared host directly to check idempotency, rollback, concurrent runs and the opt-out. Only
   `DevelopmentStartup_SeedsRelatedDemoData_AndUsableAccounts` and `Seeding_IsDisabledOutsideDevelopment` build hosts
@@ -612,10 +615,32 @@ Each rule has one home, chosen by what it needs:
     case's own refusal: bookings lock their car and customer, an image upload its car (at most five images), and
     removing an employee its company (one employee keeps every permission).
 - Caching, which a use case's record opts into by implementing a marker, applied by the behaviors above:
-  - `ICachedQuery` (`static CacheTag`, `static CacheDuration`) answers a query from `HybridCache` (in memory), keyed by
-    the query's type and its JSON, e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the
-    cancellation token is not part of the key. Concurrent misses for one query run the handler once.
-  - `IInvalidatesCache` (`static CacheTags`) drops every answer cached under its tags once the command has succeeded.
+  - `ICachedQuery` (`static CacheTag`, `static CacheDuration`) answers a query from FusionCache, keyed by the query's
+    type and its JSON, e.g. `...Cars.Queries.GetCarsByBrandQuery:{"BrandId":1,"Page":null}`; the cancellation token is
+    not part of the key. Concurrent misses for one query on one host run the handler once. Each caller gets its own
+    copy of the answer.
+  - An empty answer (`null`, or a page without items) is what any id a client makes up is answered with. It is cached
+    for 30 seconds only (or the query's `CacheDuration`, if shorter), which spares the database a client asking for
+    the same one again and again, and it is the first entry the memory drops when full. An empty page asked for with
+    a cursor is not cached at all: a client only gets a cursor while items follow, so it was made up, or its items
+    have just gone. A command drops empty answers with the rest of its tags.
+  - Each host keeps answers in memory (L1), at most `Caching:MemoryEntryLimit` of them (1,000), since a client can still
+    ask for many distinct non-empty pages (every `limit` and `cursor`). Once full, a new answer is not kept in memory
+    until the least recently used ones are dropped.
+  - With `ConnectionStrings:Redis` set, the hosts also share answers through Redis (L2), under keys prefixed `rentar:`,
+    so a host that has not answered a query yet reads another host's answer instead of the database. A Redis backplane
+    tells every host to drop what it keeps in memory for an entry another host changed, which is how a command on one
+    host reaches the answers cached on the others. Entries expire with their query's `CacheDuration`, but Redis itself
+    is not capped here: give it a `maxmemory` in production, and mind that a policy evicting FusionCache's tag keys
+    (`rentar:__fc:t:*`) would let answers a command dropped come back.
+  - A Redis that fails or hangs slows a host only briefly. The client waits `Caching:RedisTimeout` (1 s) to connect and
+    for each read or write, replacing any timeouts in the connection string; a read that takes longer is a miss, so
+    the query runs against the database. After an error, the host leaves Redis and the backplane alone for
+    `Caching:RedisCircuitBreakerDuration` (5 s), and sends the writes and notifications it skipped once Redis answers
+    again. A host whose Redis took connections but never answered served its first request in about 4 s and the next
+    in milliseconds; with the client's defaults every request waited 12 to 27 s.
+  - `IInvalidatesCache` (`static CacheTags`) drops every answer cached under its tags, on every host, once the command
+    has succeeded.
     Fleet's car lists use `CarQueryCache.Tag`, which every change to a car, its brand or color name, or its images
     invalidates.
 - No response carries a password hash or salt, in v2 or v1: v1's user bodies (`users/getall`, `getbymail`,
@@ -629,5 +654,7 @@ Each rule has one home, chosen by what it needs:
 **Dependency Resolver**: _Microsoft.Extensions.DependencyInjection, with Scrutor for scanning_
 
 **Validation**: _FluentValidation_
+
+**Caching**: _FusionCache, in memory and in Redis, with a Redis backplane_
 
 **Database Operations & Data Access Operations**: _EntityFrameworkCore (PostgreSQL / Npgsql)_

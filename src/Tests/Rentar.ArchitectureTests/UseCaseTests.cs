@@ -529,7 +529,7 @@ public class UseCaseTests
             ContentRootPath = AppContext.BaseDirectory
         });
         services.AddLogging();
-        services.AddSharedInfrastructure();
+        services.AddSharedInfrastructure(configuration);
 
         var modules = RentarAssembly.All
             .Where(assembly => assembly is { IsModule: true, Layer: "Infrastructure" })

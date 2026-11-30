@@ -17,9 +17,10 @@ public static class ObservabilityExtensions
     extension(WebApplicationBuilder builder)
     {
         /// <summary>
-        /// OpenTelemetry logs, metrics and traces of requests, outgoing HTTP calls and database commands, and the health
-        /// checks <see cref="MapHealthEndpoints"/> answers with. Telemetry is exported over OTLP only when a collector is
-        /// configured through the standard <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> (and other <c>OTEL_*</c>) settings.
+        /// OpenTelemetry logs, metrics and traces of requests, outgoing HTTP calls, database commands and cache operations,
+        /// and the health checks <see cref="MapHealthEndpoints"/> answers with. Telemetry is exported over OTLP only when a
+        /// collector is configured through the standard <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> (and other <c>OTEL_*</c>)
+        /// settings.
         /// </summary>
         public WebApplicationBuilder AddObservability()
         {
@@ -35,12 +36,14 @@ public static class ObservabilityExtensions
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddNpgsqlInstrumentation())
+                    .AddNpgsqlInstrumentation()
+                    .AddFusionCacheInstrumentation())
                 .WithTracing(tracing => tracing
                     // Probes call the health endpoints every few seconds; their traces would bury the real ones.
                     .AddAspNetCoreInstrumentation(options => options.Filter = context => !context.Request.Path.StartsWithSegments("/health"))
                     .AddHttpClientInstrumentation()
-                    .AddNpgsql());
+                    .AddNpgsql()
+                    .AddFusionCacheInstrumentation());
 
             if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
             {
