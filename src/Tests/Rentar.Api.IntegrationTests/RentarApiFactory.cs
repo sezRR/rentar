@@ -70,6 +70,9 @@ public class RentarApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:SeedOnStartup", "false");
         // Maintenance tests explicitly enable their schedule; other tests must not depend on the wall clock.
         builder.UseSetting("Maintenance:Enabled", "false");
+        // Every test client shares one address, which a suite of hundreds of requests would exhaust. Rate limiting
+        // tests build hosts of their own with it on.
+        builder.UseSetting("RateLimiting:Enabled", "false");
         // A test delivers the events itself with DeliverEventsAsync, so it knows the reactions have run when it asserts.
         builder.UseSetting($"{OutboxOptions.SectionName}:{nameof(OutboxOptions.DeliverInBackground)}", "false");
 

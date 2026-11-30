@@ -16,6 +16,7 @@ using Rentar.Shared.Presentation.Endpoints;
 using Rentar.Shared.Presentation.Errors;
 using Rentar.Shared.Presentation.Json;
 using Rentar.Shared.Presentation.Maintenance;
+using Rentar.Shared.Presentation.RateLimiting;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,7 @@ builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddApiErrorHandling();
 builder.Services.AddApiJson();
 builder.Services.AddApiMaintenance();
+builder.Services.AddApiRateLimiting();
 
 foreach (var module in modules)
 {
@@ -98,6 +100,8 @@ app.UseStaticFiles();
 app.UseApiMaintenance();
 
 app.UseAuthentication();
+
+app.UseApiRateLimiting();
 
 app.UseAuthorization();
 

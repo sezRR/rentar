@@ -50,6 +50,16 @@ The JWT signing key, `TokenOptions:SecurityKey`, is only in `appsettings.Develop
 must be given its own key of at least 32 bytes, e.g. through the `TokenOptions__SecurityKey` environment variable or a
 secret store; without one the host refuses to start. Token expirations are answered in UTC.
 
+**Rate limiting**
+
+Each client may send `RateLimiting:PermitLimit` requests (100) to the versioned API in each `RateLimiting:Window` (a
+minute, counted from its first request); the rest are refused with `429 Too Many Requests` and a `Retry-After` header,
+a problem for v2 and the `{ success, message, data }` body for v1. A client is the signed-in user, or else the address
+the request came from (an IPv6 address by its /64 network). Health checks, the API reference and static files are not
+limited, and `RateLimiting:Enabled=false` turns it off. Behind a reverse proxy every request comes from the proxy's
+address, so anonymous clients would share one limit: configure ASP.NET Core's forwarded headers for the proxies you
+trust first, since trusting `X-Forwarded-For` from anyone lets a client pick a new address with every request.
+
 **Health and telemetry**
 
 `GET /health/live` answers `200 Healthy` while the process serves requests and checks nothing else; `GET /health/ready`
@@ -150,11 +160,12 @@ dotnet ef migrations add <Name> --project $project --startup-project $project --
   migrated once; each test then truncates all module tables and clears the query cache, in memory and in Redis. Payments
   go through `TestPaymentGateway`, which takes every payment unless a test makes it decline, in place of the simulated
   gateway's coin toss. The background delivery is off: a test calls `DeliverEventsAsync()` to let the modules react, so
-  it knows when they have. Maintenance is disabled by default, so the schedule cannot interfere with other scenarios. A
-  test that needs it opens the window at runtime on the shared host (`EnableMaintenance()`, through the factory's
-  `TestSettings`, which every test resets). Only `AnEmptyWindow_IsRejectedAtStartup` builds a host of its own, because
-  startup validation runs only while a host starts. `AHostWithoutAConnectionString_RefusesToStart` builds its own hosts
-  for the same reason.
+  it knows when they have. Rate limiting is off on the shared host, since every test client comes from one address;
+  `RateLimitingTests` builds hosts of their own with a small limit. Maintenance is disabled by default, so the schedule
+  cannot interfere with other scenarios. A test that needs it opens the window at runtime on the shared host
+  (`EnableMaintenance()`, through the factory's `TestSettings`, which every test resets). Only
+  `AnEmptyWindow_IsRejectedAtStartup` builds a host of its own, because startup validation runs only while a host
+  starts. `AHostWithoutAConnectionString_RefusesToStart` builds its own hosts for the same reason.
   Development seeding is also disabled by default. Its tests turn it on the same way (`EnableSeeding()`) and seed the
   shared host directly to check idempotency, rollback, concurrent runs and the opt-out. Only
   `DevelopmentStartup_SeedsRelatedDemoData_AndUsableAccounts` and `Seeding_IsDisabledOutsideDevelopment` build hosts
