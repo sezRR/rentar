@@ -494,8 +494,11 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
   declares (`Brand`); a command without a result answers with a plain `Task`. The sender is in-house, not MediatR. It
   finds the record's handler in the caller's scope and runs it in the pipeline below. Nothing takes a handler itself,
   which would run without the pipeline.
-- Handlers don't call each other; they use repositories, and endpoints combine use cases where needed (v1 login =
-  `VerifyCredentialsQuery` + `CreateAccessTokenCommand`).
+- Handlers rarely run other use cases: they use repositories, read other modules through their module APIs, and
+  endpoints combine use cases where needed (v1 login = `VerifyCredentialsQuery` + `CreateAccessTokenCommand`). A handler
+  that needs another use case of its own module sends it through `ISender`, so it runs with its behaviors like any
+  other: `CreateRentalCommandHandler` sends `GetRentalSnapshotQuery` for the car, customer and daily price the rental
+  keeps.
 - A query that lists is an `IPagedQuery<T>`, which makes it an `IQuery<Page<T>>`: it takes an optional
   `PageRequest? Page` (the key to continue after, and a size) and answers a `Page<T>`
   (`GetBrandsQuery(PageRequest? Page = null) : IPagedQuery<Brand>` answers `Page<Brand>`). v2
