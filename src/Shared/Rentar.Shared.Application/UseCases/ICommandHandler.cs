@@ -7,6 +7,7 @@ namespace Rentar.Shared.Application.UseCases;
 /// </summary>
 [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithInheritors)]
 public interface ICommandHandler<in TCommand>
+    where TCommand : ICommand
 {
     Task HandleAsync(TCommand command, CancellationToken cancellationToken = default);
 }
@@ -16,6 +17,7 @@ public interface ICommandHandler<in TCommand>
 /// </summary>
 [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithInheritors)]
 public interface ICommandHandler<in TCommand, TResult>
+    where TCommand : ICommand<TResult>
 {
     Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default);
 }

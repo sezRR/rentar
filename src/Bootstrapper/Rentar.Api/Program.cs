@@ -61,7 +61,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .AllowAnyHeader()));
 
-builder.Services.AddVersionedOpenApi([1, 2]);
+builder.Services.AddVersionedOpenApi(1, 2);
 builder.Services.AddApiVersioning(options =>
 {
     options.ApiVersionReader = new UrlSegmentApiVersionReader();

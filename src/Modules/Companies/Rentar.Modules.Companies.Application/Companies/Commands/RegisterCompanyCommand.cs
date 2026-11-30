@@ -13,7 +13,7 @@ namespace Rentar.Modules.Companies.Application.Companies.Commands;
 /// with the Owner role. Answers the stored company. Throws <see cref="BusinessRuleException"/> when Identity does not
 /// know the user or holds it as inactive.
 /// </summary>
-public sealed record RegisterCompanyCommand(int UserId, string Name);
+public sealed record RegisterCompanyCommand(int UserId, string Name) : ICommand<Company>;
 
 public sealed class RegisterCompanyCommandValidator : UseCaseValidator<RegisterCompanyCommand>
 {

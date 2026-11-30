@@ -18,10 +18,10 @@ public class FindeksEndpoints : IEndpoint
     }
 
     private static async Task<Ok<V1Response<int>>> Calculate(
-        IQueryHandler<CalculateFindeksRatingQuery, int> calculateFindeksRating,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var rating = await calculateFindeksRating.HandleAsync(new CalculateFindeksRatingQuery(), cancellationToken);
+        var rating = await sender.SendAsync(new CalculateFindeksRatingQuery(), cancellationToken);
         return V1Results.Ok(rating, Messages.FindeksRatingCalculated);
     }
 }

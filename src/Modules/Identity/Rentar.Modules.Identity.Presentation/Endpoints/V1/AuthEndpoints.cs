@@ -6,7 +6,6 @@ using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Commands;
 using Rentar.Modules.Identity.Application.Auth.Queries;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Kernel.Exceptions;
 using Rentar.Shared.Presentation.Endpoints;
@@ -28,15 +27,14 @@ public class AuthEndpoints : IEndpoint
     /// Bad credentials answer the reason as a bare string, not the usual v1 body; v1 clients rely on that.
     /// </summary>
     private static async Task<Results<Ok<V1Response<AccessToken>>, BadRequest<string>>> Login(
-        IQueryHandler<VerifyCredentialsQuery, User> verifyCredentials,
-        ICommandHandler<CreateAccessTokenCommand, AccessToken> createAccessToken,
+        ISender sender,
         VerifyCredentialsQuery credentials,
         CancellationToken cancellationToken)
     {
         try
         {
-            var user = await verifyCredentials.HandleAsync(credentials, cancellationToken);
-            var token = await createAccessToken.HandleAsync(new CreateAccessTokenCommand(user), cancellationToken);
+            var user = await sender.SendAsync(credentials, cancellationToken);
+            var token = await sender.SendAsync(new CreateAccessTokenCommand(user), cancellationToken);
             return V1Results.Ok(token, Messages.AccessTokenCreated);
         }
         catch (InvalidCredentialsException e)
@@ -46,13 +44,13 @@ public class AuthEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<V1Response<UserResponse>>, BadRequest<string>>> CheckPassword(
-        IQueryHandler<VerifyCredentialsQuery, User> verifyCredentials,
+        ISender sender,
         VerifyCredentialsQuery credentials,
         CancellationToken cancellationToken)
     {
         try
         {
-            return V1Results.Ok(UserResponse.From(await verifyCredentials.HandleAsync(credentials, cancellationToken)), Messages.SuccessfulLogin);
+            return V1Results.Ok(UserResponse.From(await sender.SendAsync(credentials, cancellationToken)), Messages.SuccessfulLogin);
         }
         catch (InvalidCredentialsException e)
         {
@@ -61,13 +59,12 @@ public class AuthEndpoints : IEndpoint
     }
 
     private static async Task<Ok<V1Response<AccessToken>>> Register(
-        ICommandHandler<RegisterUserCommand, User> registerUser,
-        ICommandHandler<CreateAccessTokenCommand, AccessToken> createAccessToken,
+        ISender sender,
         RegisterUserCommand registration,
         CancellationToken cancellationToken)
     {
-        var user = await registerUser.HandleAsync(registration, cancellationToken);
-        var token = await createAccessToken.HandleAsync(new CreateAccessTokenCommand(user), cancellationToken);
+        var user = await sender.SendAsync(registration, cancellationToken);
+        var token = await sender.SendAsync(new CreateAccessTokenCommand(user), cancellationToken);
         return V1Results.Ok(token, Messages.AccessTokenCreated);
     }
 }

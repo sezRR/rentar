@@ -8,7 +8,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
 /// <summary>The details of the brand's cars, or one page of them.</summary>
-public sealed record GetCarsByBrandQuery(int BrandId, PageRequest? Page = null) : IPagedQuery, ICachedQuery
+public sealed record GetCarsByBrandQuery(int BrandId, PageRequest? Page = null) : IPagedQuery<CarDetailResponse>, ICachedQuery
 {
     public static string CacheTag => CarQueryCache.Tag;
 }

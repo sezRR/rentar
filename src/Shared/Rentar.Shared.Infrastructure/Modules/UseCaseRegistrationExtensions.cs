@@ -21,8 +21,8 @@ public static class UseCaseRegistrationExtensions
     {
         /// <summary>
         /// Registers every use case handler in a module's Application assembly, the assembly's validators, which
-        /// <see cref="AddUseCasePipeline"/> runs before the handler, and its integration event handlers, the module's
-        /// reactions to other modules' events.
+        /// <see cref="AddUseCasePipeline(IServiceCollection)"/> runs before the handler, and its integration event
+        /// handlers, the module's reactions to other modules' events.
         /// </summary>
         /// <remarks>
         /// Handlers live as long as the scope they run in, like the repositories and the module context they use.
@@ -44,37 +44,64 @@ public static class UseCaseRegistrationExtensions
         }
 
         /// <summary>
-        /// Wraps every handler in the behaviors its use case asks for. Call it once, after every module has added its
-        /// use cases: it wraps what is registered by then, and each call adds one more set of wrappers. Also registers
-        /// the validator every paged query shares; it only applies to queries that satisfy its
-        /// <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
+        /// Registers <see cref="ISender"/> and the behaviors every use case runs in. Call it once, after every module
+        /// has added its use cases.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Each call to <c>Decorate</c> wraps what is there, so the last one registered ends up outermost. From the
-        /// outside in: validation, so invalid input never opens a transaction, reads the cache or clears it; then the
-        /// cache; then the transaction, so a cache is cleared only once the change it tells about has committed.
+        /// The list reads outermost first, the order a use case passes through it: validation, so invalid input never
+        /// reads the cache, clears it or opens a transaction; then the cache; then the transaction, so a cache is
+        /// cleared only once the change it tells about has committed.
         /// </para>
         /// <para>
         /// The cache behaviors are constrained to <see cref="Rentar.Shared.Application.Caching.ICachedQuery"/> and
-        /// <see cref="Rentar.Shared.Application.Caching.IInvalidatesCache"/>; Scrutor leaves out every handler whose use
-        /// case does not satisfy the constraint.
+        /// <see cref="Rentar.Shared.Application.Caching.IInvalidatesCache"/>, and run only for the use cases that
+        /// implement them: a query without the marker is only validated, and a command without it is validated and run
+        /// in its transaction.
         /// </para>
         /// </remarks>
         public IServiceCollection AddUseCasePipeline()
         {
-            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandTransactionBehavior<>));
-            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandTransactionBehavior<,>));
+            return services.AddUseCasePipeline(pipeline => pipeline
+                .Add(typeof(ValidationBehavior<,>))
+                .AddForQueries(typeof(QueryCachingBehavior<,>))
+                .AddForCommands(typeof(CacheInvalidationBehavior<,>))
+                .AddForCommands(typeof(TransactionBehavior<,>)));
+        }
 
-            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandCacheInvalidationBehavior<>));
-            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandCacheInvalidationBehavior<,>));
-            services.TryDecorate(typeof(IQueryHandler<,>), typeof(QueryCachingBehavior<,>));
+        /// <summary>
+        /// Registers <see cref="ISender"/> and the behaviors <paramref name="configure"/> lists, outermost first, each
+        /// under the kinds of use case it is added for. Also registers the validator every paged query shares; it only
+        /// applies to queries that satisfy its <see cref="Rentar.Shared.Application.Data.IPagedQuery"/> constraint.
+        /// </summary>
+        /// <remarks>
+        /// Each behavior is a keyed open generic <see cref="IUseCaseBehavior{TUseCase, TResult}"/>, keyed by
+        /// <see cref="UseCaseKind"/>. The container hands the sender a kind's behaviors in the order they were added,
+        /// and leaves out one whose constraints the use case does not satisfy.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The pipeline is already registered: every behavior would run
+        /// twice.</exception>
+        public IServiceCollection AddUseCasePipeline(Action<UseCasePipelineBuilder> configure)
+        {
+            ArgumentNullException.ThrowIfNull(configure);
+            if (services.Any(descriptor => descriptor.ServiceType == typeof(ISender)))
+            {
+                throw new InvalidOperationException("The use case pipeline is already registered; registering it again would run every behavior twice.");
+            }
 
-            services.TryDecorate(typeof(ICommandHandler<>), typeof(CommandValidationBehavior<>));
-            services.TryDecorate(typeof(ICommandHandler<,>), typeof(CommandValidationBehavior<,>));
-            services.TryDecorate(typeof(IQueryHandler<,>), typeof(QueryValidationBehavior<,>));
+            var pipeline = new UseCasePipelineBuilder();
+            configure(pipeline);
+
+            foreach (var (behavior, kinds) in pipeline.Steps)
+            {
+                foreach (var kind in kinds)
+                {
+                    services.AddKeyedScoped(typeof(IUseCaseBehavior<,>), kind, behavior);
+                }
+            }
 
             services.AddSingleton(typeof(IValidator<>), typeof(PagedQueryValidator<>));
+            services.AddScoped<ISender, UseCaseSender>();
 
             return services;
         }

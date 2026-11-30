@@ -7,7 +7,7 @@ using Rentar.Modules.Fleet.Application.Cars;
 
 namespace Rentar.Modules.Fleet.Application.Brands.Commands;
 
-public sealed record UpdateBrandCommand(int Id, string BrandName) : IInvalidatesCache
+public sealed record UpdateBrandCommand(int Id, string BrandName) : ICommand, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

@@ -12,7 +12,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// and the daily price it was booked at; later changes in the other modules, or the car, customer or user being gone,
 /// leave a rental's details as they were. The company name is <c>null</c> for a customer that rented with no company.
 /// </summary>
-public sealed record GetRentalDetailsQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetRentalDetailsQuery(PageRequest? Page = null) : IPagedQuery<RentalDetailResponse>;
 
 public sealed class GetRentalDetailsQueryHandler(IRentalRepository rentalRepository)
     : IQueryHandler<GetRentalDetailsQuery, Page<RentalDetailResponse>>

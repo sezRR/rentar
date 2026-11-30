@@ -8,7 +8,6 @@ using Rentar.Modules.Fleet.Application.CarImages.Commands;
 using Rentar.Modules.Fleet.Application.CarImages.Queries;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 using System.Globalization;
 
@@ -29,47 +28,47 @@ public class CarImagesEndpoints : IEndpoint
     }
 
     private static async Task<Ok<V1Response<List<CarImage>>>> GetAll(
-        IQueryHandler<GetCarImagesQuery, Page<CarImage>> getCarImages,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getCarImages.HandleAsync(new GetCarImagesQuery(), cancellationToken)).Items, null);
+        return V1Results.Ok((await sender.SendAsync(new GetCarImagesQuery(), cancellationToken)).Items, null);
     }
 
     private static async Task<Ok<V1Response<CarImage?>>> GetById(
-        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getCarImageById.HandleAsync(new GetCarImageByIdQuery(id), cancellationToken), null);
+        return V1Results.Ok(await sender.SendAsync(new GetCarImageByIdQuery(id), cancellationToken), null);
     }
 
     private static async Task<Ok<V1Response<List<CarImage>>>> GetByCarId(
-        IQueryHandler<GetCarImagesByCarQuery, Page<CarImage>> getCarImagesByCar,
+        ISender sender,
         int carId,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getCarImagesByCar.HandleAsync(new GetCarImagesByCarQuery(carId), cancellationToken)).Items, null);
+        return V1Results.Ok((await sender.SendAsync(new GetCarImagesByCarQuery(carId), cancellationToken)).Items, null);
     }
 
     private static async Task<Ok<V1Response>> Add(
-        ICommandHandler<AddCarImageCommand, CarImage> addCarImage,
+        ISender sender,
         // Optional, as v1 has always had them: a missing car id reads as 0, which no car has, and a missing file adds
         // the default image.
         [FromForm(Name = "carId")] string? carId,
         [FromForm(Name = "file")] IFormFile? file,
         CancellationToken cancellationToken)
     {
-        await addCarImage.HandleAsync(new AddCarImageCommand(Convert.ToInt32(carId, CultureInfo.InvariantCulture), ToUpload(file)), cancellationToken);
+        await sender.SendAsync(new AddCarImageCommand(Convert.ToInt32(carId, CultureInfo.InvariantCulture), ToUpload(file)), cancellationToken);
         return V1Results.Ok(null);
     }
 
     private static async Task<Ok<V1Response>> Update(
-        ICommandHandler<ReplaceCarImageCommand> replaceCarImage,
+        ISender sender,
         [FromForm(Name = "objectFile")] IFormFile? objectFile,
         [FromForm(Name = "carImage")] CarImageForm carImage,
         CancellationToken cancellationToken)
     {
-        await replaceCarImage.HandleAsync(new ReplaceCarImageCommand(carImage.Id, ToUpload(objectFile)), cancellationToken);
+        await sender.SendAsync(new ReplaceCarImageCommand(carImage.Id, ToUpload(objectFile)), cancellationToken);
         return V1Results.Ok(null);
     }
 
@@ -77,17 +76,16 @@ public class CarImagesEndpoints : IEndpoint
     /// Despite its name, <paramref name="id"/> is a car id: every image of that car is deleted.
     /// </summary>
     private static async Task<Results<Ok<V1Response>, BadRequest<string>>> Delete(
-        IQueryHandler<GetCarImagesByCarQuery, Page<CarImage>> getCarImagesByCar,
-        ICommandHandler<DeleteCarImagesOfCarCommand> deleteCarImagesOfCar,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        if ((await getCarImagesByCar.HandleAsync(new GetCarImagesByCarQuery(id), cancellationToken)).Items.Count == 0)
+        if ((await sender.SendAsync(new GetCarImagesByCarQuery(id), cancellationToken)).Items.Count == 0)
         {
             return TypedResults.BadRequest("This car do not have image!");
         }
 
-        await deleteCarImagesOfCar.HandleAsync(new DeleteCarImagesOfCarCommand(id), cancellationToken);
+        await sender.SendAsync(new DeleteCarImagesOfCarCommand(id), cancellationToken);
         return V1Results.Ok(null);
     }
 

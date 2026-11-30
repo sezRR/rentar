@@ -15,7 +15,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// <see cref="NotFoundException"/> when the actor does not work there and <see cref="ForbiddenException"/> when their
 /// roles lack the permission.
 /// </summary>
-public sealed record GetCompanyRentalsQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCompanyRentalsQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery<Rental>;
 
 public sealed class GetCompanyRentalsQueryHandler(
     IRentalRepository rentalRepository,

@@ -4,9 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Fleet.Application.Colors.Commands;
 using Rentar.Modules.Fleet.Application.Colors.Queries;
-using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
@@ -32,46 +30,45 @@ public class ColorsEndpoints : IEndpoint
     }
 
     private static async Task<Ok<PagedResponse<ColorResponse>>> GetAll(
-        IQueryHandler<GetColorsQuery, Page<Color>> getColors,
+        ISender sender,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        var colors = await getColors.HandleAsync(new GetColorsQuery(paging.ToRequest()), cancellationToken);
+        var colors = await sender.SendAsync(new GetColorsQuery(paging.ToRequest()), cancellationToken);
         return RestResults.Paged(colors, ColorResponse.From);
     }
 
     private static async Task<Results<Ok<ColorResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        var color = await getColorById.HandleAsync(new GetColorByIdQuery(id), cancellationToken);
+        var color = await sender.SendAsync(new GetColorByIdQuery(id), cancellationToken);
         return color is null ? RestResults.NotFound("Color", id) : TypedResults.Ok(ColorResponse.From(color));
     }
 
     private static async Task<Created<ColorResponse>> Create(
-        ICommandHandler<CreateColorCommand, Color> createColor,
+        ISender sender,
         HttpRequest request,
         ColorRequest body,
         CancellationToken cancellationToken)
     {
-        var color = await createColor.HandleAsync(new CreateColorCommand(body.ColorName), cancellationToken);
+        var color = await sender.SendAsync(new CreateColorCommand(body.ColorName), cancellationToken);
         return RestResults.Created(request, color.Id, ColorResponse.From(color));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
-        ICommandHandler<UpdateColorCommand> updateColor,
+        ISender sender,
         int id,
         ColorRequest body,
         CancellationToken cancellationToken)
     {
-        if (await getColorById.HandleAsync(new GetColorByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetColorByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("Color", id);
         }
 
-        await updateColor.HandleAsync(new UpdateColorCommand(id, body.ColorName), cancellationToken);
+        await sender.SendAsync(new UpdateColorCommand(id, body.ColorName), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -79,17 +76,16 @@ public class ColorsEndpoints : IEndpoint
     /// Deletes the color; a color that cars still have answers 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetColorByIdQuery, Color?> getColorById,
-        ICommandHandler<DeleteColorCommand> deleteColor,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        if (await getColorById.HandleAsync(new GetColorByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetColorByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("Color", id);
         }
 
-        await deleteColor.HandleAsync(new DeleteColorCommand(id), cancellationToken);
+        await sender.SendAsync(new DeleteColorCommand(id), cancellationToken);
         return TypedResults.NoContent();
     }
 }

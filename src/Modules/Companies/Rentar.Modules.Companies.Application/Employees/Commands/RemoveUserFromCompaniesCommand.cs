@@ -16,7 +16,7 @@ namespace Rentar.Modules.Companies.Application.Employees.Commands;
 /// permission at one of the companies; ask <c>ICompaniesModuleApi.IsLastFullAccessEmployeeAsync</c> first. Run for an
 /// event, it is retried then, and succeeds once another employee holds every permission.
 /// </remarks>
-public sealed record RemoveUserFromCompaniesCommand(int UserId);
+public sealed record RemoveUserFromCompaniesCommand(int UserId) : ICommand;
 
 public sealed class RemoveUserFromCompaniesCommandHandler(IEmployeeRepository employeeRepository, IEventPublisher eventPublisher)
     : ICommandHandler<RemoveUserFromCompaniesCommand>

@@ -20,7 +20,7 @@ public sealed record AddUserCommand(
     string Email,
     byte[] PasswordHash,
     byte[] PasswordSalt,
-    bool Status);
+    bool Status) : ICommand;
 
 public sealed class AddUserCommandValidator : UseCaseValidator<AddUserCommand>
 {

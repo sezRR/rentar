@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Identity.Application.Auth;
 using Rentar.Modules.Identity.Application.Auth.Commands;
 using Rentar.Modules.Identity.Application.Auth.Queries;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
 
@@ -30,12 +29,11 @@ public class AuthEndpoints : IEndpoint
     /// accounts exist. The right credentials of an inactive user answer 403.
     /// </summary>
     private static async Task<Ok<AccessToken>> CreateToken(
-        IQueryHandler<VerifyCredentialsQuery, User> verifyCredentials,
-        ICommandHandler<CreateAccessTokenCommand, AccessToken> createAccessToken,
+        ISender sender,
         VerifyCredentialsQuery credentials,
         CancellationToken cancellationToken)
     {
-        var user = await verifyCredentials.HandleAsync(credentials, cancellationToken);
-        return TypedResults.Ok(await createAccessToken.HandleAsync(new CreateAccessTokenCommand(user), cancellationToken));
+        var user = await sender.SendAsync(credentials, cancellationToken);
+        return TypedResults.Ok(await sender.SendAsync(new CreateAccessTokenCommand(user), cancellationToken));
     }
 }

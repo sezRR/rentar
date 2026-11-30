@@ -8,7 +8,7 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 /// The payment for the rental <see cref="RentalId"/> was declined, so a pending one becomes
 /// <see cref="RentalStatus.Cancelled"/> and frees its car. A rental that is not pending, or not stored, stays as it is.
 /// </summary>
-public sealed record CancelRentalCommand(int RentalId);
+public sealed record CancelRentalCommand(int RentalId) : ICommand;
 
 public sealed class CancelRentalCommandHandler(IRentalRepository rentalRepository) : ICommandHandler<CancelRentalCommand>
 {

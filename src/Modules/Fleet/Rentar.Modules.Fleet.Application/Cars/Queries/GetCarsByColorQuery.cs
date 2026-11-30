@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
 /// <summary>The details of the color's cars, or one page of them.</summary>
-public sealed record GetCarsByColorQuery(int ColorId, PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCarsByColorQuery(int ColorId, PageRequest? Page = null) : IPagedQuery<CarDetailResponse>;
 
 public sealed class GetCarsByColorQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarsByColorQuery, Page<CarDetailResponse>>
 {

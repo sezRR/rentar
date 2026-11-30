@@ -7,7 +7,6 @@ using Rentar.Modules.Fleet.Application.CarImages.Commands;
 using Rentar.Modules.Fleet.Application.CarImages.Queries;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
@@ -44,31 +43,31 @@ public class CarImagesEndpoints : IEndpoint
     }
 
     private static async Task<Ok<PagedResponse<CarImageResponse>>> GetAll(
-        IQueryHandler<GetCarImagesQuery, Page<CarImage>> getCarImages,
+        ISender sender,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        var images = await getCarImages.HandleAsync(new GetCarImagesQuery(paging.ToRequest()), cancellationToken);
+        var images = await sender.SendAsync(new GetCarImagesQuery(paging.ToRequest()), cancellationToken);
         return RestResults.Paged(images, CarImageResponse.From);
     }
 
     private static async Task<Ok<PagedResponse<CarImageResponse>>> GetByCar(
-        IQueryHandler<GetCarImagesByCarQuery, Page<CarImage>> getCarImagesByCar,
+        ISender sender,
         int carId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        var images = await getCarImagesByCar.HandleAsync(new GetCarImagesByCarQuery(carId, paging.ToRequest()), cancellationToken);
+        var images = await sender.SendAsync(new GetCarImagesByCarQuery(carId, paging.ToRequest()), cancellationToken);
         return RestResults.Paged(images, CarImageResponse.From);
     }
 
     private static async Task<Results<Ok<CarImageResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
+        ISender sender,
         int carId,
         int imageId,
         CancellationToken cancellationToken)
     {
-        var carImage = await FindAsync(getCarImageById, carId, imageId, cancellationToken);
+        var carImage = await FindAsync(sender, carId, imageId, cancellationToken);
         return carImage is null ? RestResults.NotFound("Car image", imageId) : TypedResults.Ok(CarImageResponse.From(carImage));
     }
 
@@ -77,13 +76,13 @@ public class CarImagesEndpoints : IEndpoint
     /// is not stored answers 404.
     /// </summary>
     private static async Task<Created<CarImageResponse>> Upload(
-        ICommandHandler<AddCarImageCommand, CarImage> addCarImage,
+        ISender sender,
         HttpRequest request,
         int carId,
         IFormFile? file,
         CancellationToken cancellationToken)
     {
-        var carImage = await addCarImage.HandleAsync(new AddCarImageCommand(carId, ToUpload(file)), cancellationToken);
+        var carImage = await sender.SendAsync(new AddCarImageCommand(carId, ToUpload(file)), cancellationToken);
         return RestResults.Created(request, carImage.Id, CarImageResponse.From(carImage));
     }
 
@@ -91,36 +90,34 @@ public class CarImagesEndpoints : IEndpoint
     /// Replaces the image's file with the PNG or JPEG sent as the <c>file</c> form field.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Replace(
-        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
-        ICommandHandler<ReplaceCarImageCommand> replaceCarImage,
+        ISender sender,
         int carId,
         int imageId,
         IFormFile? file,
         CancellationToken cancellationToken)
     {
-        if (await FindAsync(getCarImageById, carId, imageId, cancellationToken) is null)
+        if (await FindAsync(sender, carId, imageId, cancellationToken) is null)
         {
             return RestResults.NotFound("Car image", imageId);
         }
 
         // A missing file is turned down by the use case with the same message as an unsupported one.
-        await replaceCarImage.HandleAsync(new ReplaceCarImageCommand(imageId, ToUpload(file)), cancellationToken);
+        await sender.SendAsync(new ReplaceCarImageCommand(imageId, ToUpload(file)), cancellationToken);
         return TypedResults.NoContent();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
-        ICommandHandler<DeleteCarImageCommand> deleteCarImage,
+        ISender sender,
         int carId,
         int imageId,
         CancellationToken cancellationToken)
     {
-        if (await FindAsync(getCarImageById, carId, imageId, cancellationToken) is null)
+        if (await FindAsync(sender, carId, imageId, cancellationToken) is null)
         {
             return RestResults.NotFound("Car image", imageId);
         }
 
-        await deleteCarImage.HandleAsync(new DeleteCarImageCommand(imageId), cancellationToken);
+        await sender.SendAsync(new DeleteCarImageCommand(imageId), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -128,11 +125,11 @@ public class CarImagesEndpoints : IEndpoint
     /// Deletes every image of the car. A car without images is already in that state, so this also answers 204.
     /// </summary>
     private static async Task<NoContent> DeleteAll(
-        ICommandHandler<DeleteCarImagesOfCarCommand> deleteCarImagesOfCar,
+        ISender sender,
         int carId,
         CancellationToken cancellationToken)
     {
-        await deleteCarImagesOfCar.HandleAsync(new DeleteCarImagesOfCarCommand(carId), cancellationToken);
+        await sender.SendAsync(new DeleteCarImagesOfCarCommand(carId), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -140,12 +137,12 @@ public class CarImagesEndpoints : IEndpoint
     /// An image is only found under the car it belongs to.
     /// </summary>
     private static async Task<CarImage?> FindAsync(
-        IQueryHandler<GetCarImageByIdQuery, CarImage?> getCarImageById,
+        ISender sender,
         int carId,
         int imageId,
         CancellationToken cancellationToken)
     {
-        var carImage = await getCarImageById.HandleAsync(new GetCarImageByIdQuery(imageId), cancellationToken);
+        var carImage = await sender.SendAsync(new GetCarImageByIdQuery(imageId), cancellationToken);
         return carImage?.CarId == carId ? carImage : null;
     }
 

@@ -21,10 +21,10 @@ public class FindeksEndpoints : IEndpoint
     /// Calculates a Findeks rating. Calculating it changes nothing, so it is read with GET.
     /// </summary>
     private static async Task<Ok<FindeksRatingResponse>> GetRating(
-        IQueryHandler<CalculateFindeksRatingQuery, int> calculateFindeksRating,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var rating = await calculateFindeksRating.HandleAsync(new CalculateFindeksRatingQuery(), cancellationToken);
+        var rating = await sender.SendAsync(new CalculateFindeksRatingQuery(), cancellationToken);
         return TypedResults.Ok(new FindeksRatingResponse(rating));
     }
 }

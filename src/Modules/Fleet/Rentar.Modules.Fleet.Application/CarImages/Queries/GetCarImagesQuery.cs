@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.CarImages.Queries;
 
 /// <summary>The images of every car, or one page of them.</summary>
-public sealed record GetCarImagesQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCarImagesQuery(PageRequest? Page = null) : IPagedQuery<CarImage>;
 
 public sealed class GetCarImagesQueryHandler(ICarImageRepository carImageRepository) : IQueryHandler<GetCarImagesQuery, Page<CarImage>>
 {

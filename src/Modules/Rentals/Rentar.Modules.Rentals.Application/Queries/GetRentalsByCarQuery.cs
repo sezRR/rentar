@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Rentals.Application.Queries;
 
 /// <summary>Every rental of the Fleet car <see cref="CarId"/>, or one page of them.</summary>
-public sealed record GetRentalsByCarQuery(int CarId, PageRequest? Page = null) : IPagedQuery;
+public sealed record GetRentalsByCarQuery(int CarId, PageRequest? Page = null) : IPagedQuery<Rental>;
 
 public sealed class GetRentalsByCarQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalsByCarQuery, Page<Rental>>
 {

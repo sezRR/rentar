@@ -6,7 +6,7 @@ using Rentar.Shared.Application.Validation;
 namespace Rentar.Modules.Fleet.Application.Brands.Commands;
 
 /// <summary>Stores a new brand and answers it with its id set.</summary>
-public sealed record CreateBrandCommand(string BrandName);
+public sealed record CreateBrandCommand(string BrandName) : ICommand<Brand>;
 
 public sealed class CreateBrandCommandValidator : UseCaseValidator<CreateBrandCommand>
 {

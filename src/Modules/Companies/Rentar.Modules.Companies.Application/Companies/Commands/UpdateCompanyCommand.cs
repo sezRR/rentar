@@ -11,7 +11,7 @@ namespace Rentar.Modules.Companies.Application.Companies.Commands;
 /// <see cref="CompanyPermissions.CompanyManage"/>; throws <see cref="NotFoundException"/> or
 /// <see cref="ForbiddenException"/> otherwise.
 /// </summary>
-public sealed record UpdateCompanyCommand(int ActorUserId, int CompanyId, string Name);
+public sealed record UpdateCompanyCommand(int ActorUserId, int CompanyId, string Name) : ICommand;
 
 public sealed class UpdateCompanyCommandValidator : UseCaseValidator<UpdateCompanyCommand>
 {

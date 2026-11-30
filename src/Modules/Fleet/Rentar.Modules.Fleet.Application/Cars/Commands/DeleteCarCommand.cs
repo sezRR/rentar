@@ -10,7 +10,7 @@ namespace Rentar.Modules.Fleet.Application.Cars.Commands;
 /// Deletes the car together with its images and their files, all or nothing; throws <see cref="ConflictException"/>
 /// while a rental is of it.
 /// </summary>
-public sealed record DeleteCarCommand(int Id) : IInvalidatesCache
+public sealed record DeleteCarCommand(int Id) : ICommand, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

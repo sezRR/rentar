@@ -18,10 +18,10 @@ public class PaymentsEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<V1Response>, BadRequest<V1Response>>> Pay(
-        ICommandHandler<TakePaymentCommand, bool> takePayment,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        return await takePayment.HandleAsync(new TakePaymentCommand(), cancellationToken)
+        return await sender.SendAsync(new TakePaymentCommand(), cancellationToken)
             ? V1Results.Ok(Messages.PaymentSuccessful)
             : V1Results.Fail(Messages.PaymentFailed);
     }

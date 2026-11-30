@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Rentals.Application.Queries;
 
 /// <summary>Every rental, cancelled ones included, or one page of them.</summary>
-public sealed record GetRentalsQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetRentalsQuery(PageRequest? Page = null) : IPagedQuery<Rental>;
 
 public sealed class GetRentalsQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalsQuery, Page<Rental>>
 {

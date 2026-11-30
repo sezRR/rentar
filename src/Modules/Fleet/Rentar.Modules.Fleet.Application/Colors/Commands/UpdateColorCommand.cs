@@ -8,7 +8,7 @@ using Rentar.Modules.Fleet.Application.Cars;
 namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 
 /// <summary>Replaces the color; throws <see cref="BusinessRuleException"/> when the name is shorter than two characters.</summary>
-public sealed record UpdateColorCommand(int Id, string ColorName) : IInvalidatesCache
+public sealed record UpdateColorCommand(int Id, string ColorName) : ICommand, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

@@ -10,7 +10,7 @@ namespace Rentar.Modules.Findeks.Application.Commands;
 /// Calculates the customer's Findeks rating and stores it as the customer's score, replacing an earlier one; answers
 /// the stored score. Throws <see cref="NotFoundException"/> when the Customers module does not know the customer.
 /// </summary>
-public sealed record CalculateCustomerScoreCommand(int CustomerId);
+public sealed record CalculateCustomerScoreCommand(int CustomerId) : ICommand<CustomerScore>;
 
 public sealed class CalculateCustomerScoreCommandHandler(ICustomerScoreRepository customerScoreRepository, ICustomersModuleApi customersModule)
     : ICommandHandler<CalculateCustomerScoreCommand, CustomerScore>

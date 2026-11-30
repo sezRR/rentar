@@ -8,8 +8,8 @@ namespace Rentar.Shared.Application.Validation;
 /// lengths, formats and how fields relate to each other. Nothing that needs stored data; the handler checks that.
 /// </summary>
 /// <remarks>
-/// <c>AddUseCases</c> finds every validator and the validation behaviors in <c>ValidationBehaviors</c> run it, so a
-/// handler never opts in. Each property stops at its first failing rule, so a missing value is reported once, not
+/// <c>AddUseCases</c> finds every validator and the pipeline's <c>ValidationBehavior</c> runs it, so a handler never
+/// opts in. Each property stops at its first failing rule, so a missing value is reported once, not
 /// also as too short.
 /// </remarks>
 [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithInheritors)]

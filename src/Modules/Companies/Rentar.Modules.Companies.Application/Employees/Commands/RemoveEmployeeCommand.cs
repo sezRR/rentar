@@ -17,7 +17,7 @@ namespace Rentar.Modules.Companies.Application.Employees.Commands;
 /// employee of another company, and <see cref="BusinessRuleException"/> when the employee is the last one holding every
 /// permission, which would leave nobody able to run the company.
 /// </remarks>
-public sealed record RemoveEmployeeCommand(int ActorUserId, int CompanyId, int EmployeeId);
+public sealed record RemoveEmployeeCommand(int ActorUserId, int CompanyId, int EmployeeId) : ICommand;
 
 public sealed class RemoveEmployeeCommandHandler(IEmployeeRepository employeeRepository, IEventPublisher eventPublisher) : ICommandHandler<RemoveEmployeeCommand>
 {

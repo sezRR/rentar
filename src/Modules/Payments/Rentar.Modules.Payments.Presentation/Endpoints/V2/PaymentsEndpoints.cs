@@ -23,10 +23,10 @@ public class PaymentsEndpoints : IEndpoint
     /// Takes a payment. A declined payment answers 402 Payment Required.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Create(
-        ICommandHandler<TakePaymentCommand, bool> takePayment,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        return await takePayment.HandleAsync(new TakePaymentCommand(), cancellationToken)
+        return await sender.SendAsync(new TakePaymentCommand(), cancellationToken)
             ? TypedResults.NoContent()
             : TypedResults.Problem(detail: Messages.PaymentFailed, statusCode: StatusCodes.Status402PaymentRequired);
     }

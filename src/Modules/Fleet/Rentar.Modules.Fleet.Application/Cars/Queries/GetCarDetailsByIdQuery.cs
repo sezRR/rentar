@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
 /// <summary>Answers the car's details, or <c>null</c> when there is no such car.</summary>
-public sealed record GetCarDetailsByIdQuery(int Id);
+public sealed record GetCarDetailsByIdQuery(int Id) : IQuery<CarDetailResponse?>;
 
 public sealed class GetCarDetailsByIdQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?>
 {

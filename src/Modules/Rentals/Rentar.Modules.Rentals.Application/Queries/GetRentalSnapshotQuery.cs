@@ -14,7 +14,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// to keep as it is booked. Throws <see cref="BusinessRuleException"/> when the Fleet module does not know the car, or
 /// the Customers module the customer or the Identity module the customer's user.
 /// </summary>
-public sealed record GetRentalSnapshotQuery(int CarId, int CustomerId);
+public sealed record GetRentalSnapshotQuery(int CarId, int CustomerId) : IQuery<RentalSnapshotResponse>;
 
 public sealed class GetRentalSnapshotQueryHandler(
     IFleetModuleApi fleetModule,

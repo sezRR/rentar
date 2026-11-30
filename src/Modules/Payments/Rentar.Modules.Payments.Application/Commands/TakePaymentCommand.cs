@@ -4,7 +4,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Payments.Application.Commands;
 
 /// <summary>Takes a payment and answers <c>true</c> when it went through, <c>false</c> when it was declined.</summary>
-public sealed record TakePaymentCommand;
+public sealed record TakePaymentCommand : ICommand<bool>;
 
 public sealed class TakePaymentCommandHandler(IPaymentGateway paymentGateway) : ICommandHandler<TakePaymentCommand, bool>
 {

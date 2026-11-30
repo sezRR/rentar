@@ -20,7 +20,7 @@ namespace Rentar.Modules.Companies.Application.Employees.Commands;
 /// <see cref="BusinessRuleException"/> for a user Identity does not know or holds inactive and for a role of another
 /// company, and <see cref="ConflictException"/> when the user already works there.
 /// </remarks>
-public sealed record AddEmployeeCommand(int ActorUserId, int CompanyId, int UserId, List<int> RoleIds);
+public sealed record AddEmployeeCommand(int ActorUserId, int CompanyId, int UserId, List<int> RoleIds) : ICommand<EmployeeDetailResponse>;
 
 public sealed class AddEmployeeCommandValidator : UseCaseValidator<AddEmployeeCommand>
 {

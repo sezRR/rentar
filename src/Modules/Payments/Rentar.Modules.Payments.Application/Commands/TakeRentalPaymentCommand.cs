@@ -9,7 +9,7 @@ namespace Rentar.Modules.Payments.Application.Commands;
 /// Takes the payment for the Rentals rental <see cref="RentalId"/> and publishes the outcome:
 /// <see cref="PaymentSucceededEvent"/> or <see cref="PaymentDeclinedEvent"/>.
 /// </summary>
-public sealed record TakeRentalPaymentCommand(int RentalId);
+public sealed record TakeRentalPaymentCommand(int RentalId) : ICommand;
 
 public sealed class TakeRentalPaymentCommandHandler(IPaymentGateway paymentGateway, IEventPublisher eventPublisher)
     : ICommandHandler<TakeRentalPaymentCommand>

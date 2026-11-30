@@ -4,9 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Identity.Application;
 using Rentar.Modules.Identity.Application.Users.Commands;
 using Rentar.Modules.Identity.Application.Users.Queries;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Identity.Presentation.Endpoints.V1;
@@ -24,39 +22,39 @@ public class UsersEndpoints : IEndpoint
         group.MapPost("/update", Update);
     }
 
-    private static async Task<Ok<V1Response<List<UserResponse>>>> GetAll(IQueryHandler<GetUsersQuery, Page<User>> getUsers, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<List<UserResponse>>>> GetAll(ISender sender, CancellationToken cancellationToken)
     {
-        var users = await getUsers.HandleAsync(new GetUsersQuery(), cancellationToken);
+        var users = await sender.SendAsync(new GetUsersQuery(), cancellationToken);
         return V1Results.Ok(users.Items.ConvertAll(UserResponse.From), Messages.UsersListed);
     }
 
     private static async Task<Ok<V1Response<UserResponse?>>> GetByMail(
-        IQueryHandler<GetUserByEmailQuery, User?> getUserByEmail,
+        ISender sender,
         string? email,
         CancellationToken cancellationToken)
     {
         // v1 has always answered a missing email with no user, rather than refusing the request.
-        var user = await getUserByEmail.HandleAsync(new GetUserByEmailQuery(email ?? ""), cancellationToken);
+        var user = await sender.SendAsync(new GetUserByEmailQuery(email ?? ""), cancellationToken);
         return V1Results.Ok(user is null ? null : UserResponse.From(user), null);
     }
 
-    private static async Task<Ok<V1Response<UserResponse?>>> GetUserById(IQueryHandler<GetUserByIdQuery, User?> getUserById, int id, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<UserResponse?>>> GetUserById(ISender sender, int id, CancellationToken cancellationToken)
     {
-        var user = await getUserById.HandleAsync(new GetUserByIdQuery(id), cancellationToken);
+        var user = await sender.SendAsync(new GetUserByIdQuery(id), cancellationToken);
         return V1Results.Ok(user is null ? null : UserResponse.From(user), null);
     }
 
-    private static async Task<Ok<V1Response>> Add(ICommandHandler<AddUserCommand> addUser, AddUserCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Add(ISender sender, AddUserCommand command, CancellationToken cancellationToken)
     {
-        await addUser.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.UserAdded);
     }
 
     private static async Task<Ok<V1Response<UserResponse>>> Update(
-        ICommandHandler<UpdateUserCommand, User> updateUser,
+        ISender sender,
         UpdateUserCommand command,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok(UserResponse.From(await updateUser.HandleAsync(command, cancellationToken)), Messages.UserUpdated);
+        return V1Results.Ok(UserResponse.From(await sender.SendAsync(command, cancellationToken)), Messages.UserUpdated);
     }
 }

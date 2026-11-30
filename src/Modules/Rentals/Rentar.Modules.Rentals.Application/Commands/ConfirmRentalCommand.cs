@@ -8,7 +8,7 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 /// The rental <see cref="RentalId"/> was paid for, so a pending one becomes <see cref="RentalStatus.Confirmed"/>. A
 /// rental that is not pending, or not stored, stays as it is.
 /// </summary>
-public sealed record ConfirmRentalCommand(int RentalId);
+public sealed record ConfirmRentalCommand(int RentalId) : ICommand;
 
 public sealed class ConfirmRentalCommandHandler(IRentalRepository rentalRepository) : ICommandHandler<ConfirmRentalCommand>
 {

@@ -4,7 +4,7 @@ using Rentar.Shared.Application.UseCases;
 
 namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
-public sealed record GetCarsQuery;
+public sealed record GetCarsQuery : IQuery<List<Car>>;
 
 public sealed class GetCarsQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarsQuery, List<Car>>
 {

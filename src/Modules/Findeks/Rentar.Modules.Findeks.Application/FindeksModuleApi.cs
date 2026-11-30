@@ -4,10 +4,10 @@ using Rentar.Shared.Application.UseCases;
 
 namespace Rentar.Modules.Findeks.Application;
 
-public class FindeksModuleApi(IQueryHandler<CalculateFindeksRatingQuery, int> calculateFindeksRating) : IFindeksModuleApi
+public class FindeksModuleApi(ISender sender) : IFindeksModuleApi
 {
     public Task<int> CalculateFindeksRatingAsync(CancellationToken cancellationToken = default)
     {
-        return calculateFindeksRating.HandleAsync(new CalculateFindeksRatingQuery(), cancellationToken);
+        return sender.SendAsync(new CalculateFindeksRatingQuery(), cancellationToken);
     }
 }

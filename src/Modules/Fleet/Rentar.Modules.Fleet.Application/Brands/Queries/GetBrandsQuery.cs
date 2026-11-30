@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.Brands.Queries;
 
 /// <summary>Every brand, or one page of them.</summary>
-public sealed record GetBrandsQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetBrandsQuery(PageRequest? Page = null) : IPagedQuery<Brand>;
 
 public sealed class GetBrandsQueryHandler(IBrandRepository brandRepository) : IQueryHandler<GetBrandsQuery, Page<Brand>>
 {

@@ -5,9 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Identity.Application.Auth.Commands;
 using Rentar.Modules.Identity.Application.Users.Commands;
 using Rentar.Modules.Identity.Application.Users.Queries;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Identity.Presentation.Endpoints.V2;
@@ -37,25 +35,24 @@ public class UsersEndpoints : IEndpoint
     /// Lists one page of users, optionally only the one with an email.
     /// </summary>
     private static async Task<Ok<PagedResponse<UserResponse>>> GetAll(
-        IQueryHandler<GetUsersQuery, Page<User>> getUsers,
-        IQueryHandler<GetUsersByEmailQuery, Page<User>> getUsersByEmail,
+        ISender sender,
         string? email,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
         var users = email is not null
-            ? await getUsersByEmail.HandleAsync(new GetUsersByEmailQuery(email, paging.ToRequest()), cancellationToken)
-            : await getUsers.HandleAsync(new GetUsersQuery(paging.ToRequest()), cancellationToken);
+            ? await sender.SendAsync(new GetUsersByEmailQuery(email, paging.ToRequest()), cancellationToken)
+            : await sender.SendAsync(new GetUsersQuery(paging.ToRequest()), cancellationToken);
 
         return RestResults.Paged(users.Map(UserResponse.From));
     }
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetUserByIdQuery, User?> getUserById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        var user = await getUserById.HandleAsync(new GetUserByIdQuery(id), cancellationToken);
+        var user = await sender.SendAsync(new GetUserByIdQuery(id), cancellationToken);
         return user is null ? RestResults.NotFound("User", id) : TypedResults.Ok(UserResponse.From(user));
     }
 
@@ -64,12 +61,12 @@ public class UsersEndpoints : IEndpoint
     /// <c>POST /auth/tokens</c> to get an access token for it.
     /// </summary>
     private static async Task<Created<UserResponse>> Create(
-        ICommandHandler<RegisterUserCommand, User> registerUser,
+        ISender sender,
         HttpRequest request,
         UserRequest body,
         CancellationToken cancellationToken)
     {
-        var user = await registerUser.HandleAsync(
+        var user = await sender.SendAsync(
             new RegisterUserCommand(body.FirstName, body.LastName, body.Email, body.Password),
             cancellationToken);
         return RestResults.Created(request, user.Id, UserResponse.From(user));
@@ -79,18 +76,17 @@ public class UsersEndpoints : IEndpoint
     /// Replaces the user; an email another user already has answers 409. Whether the user is active stays as it is.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetUserByIdQuery, User?> getUserById,
-        ICommandHandler<UpdateUserCommand, User> updateUser,
+        ISender sender,
         int id,
         UserRequest body,
         CancellationToken cancellationToken)
     {
-        if (await getUserById.HandleAsync(new GetUserByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetUserByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("User", id);
         }
 
-        await updateUser.HandleAsync(
+        await sender.SendAsync(
             new UpdateUserCommand(id, body.FirstName, body.LastName, body.Email, body.Password),
             cancellationToken);
         return TypedResults.NoContent();
@@ -102,17 +98,16 @@ public class UsersEndpoints : IEndpoint
     /// that company would be left without anyone able to run it. Deactivating an inactive user changes nothing.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Deactivate(
-        IQueryHandler<GetUserByIdQuery, User?> getUserById,
-        ICommandHandler<DeactivateUserCommand> deactivateUser,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        if (await getUserById.HandleAsync(new GetUserByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetUserByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("User", id);
         }
 
-        await deactivateUser.HandleAsync(new DeactivateUserCommand(id), cancellationToken);
+        await sender.SendAsync(new DeactivateUserCommand(id), cancellationToken);
         return TypedResults.NoContent();
     }
 }

@@ -12,7 +12,7 @@ namespace Rentar.Modules.Identity.Application.Users.Commands;
 /// <see cref="NotFoundException"/> for an unknown user and <see cref="ConflictException"/> when another user already
 /// has the email.
 /// </summary>
-public sealed record UpdateUserCommand(int Id, string FirstName, string LastName, string Email, string Password);
+public sealed record UpdateUserCommand(int Id, string FirstName, string LastName, string Email, string Password) : ICommand<User>;
 
 public sealed class UpdateUserCommandValidator : UseCaseValidator<UpdateUserCommand>
 {

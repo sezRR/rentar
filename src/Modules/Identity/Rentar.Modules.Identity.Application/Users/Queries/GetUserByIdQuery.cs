@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Identity.Application.Users.Queries;
 
 /// <summary>Answers the user, or <c>null</c> when there is none with that id.</summary>
-public sealed record GetUserByIdQuery(int Id);
+public sealed record GetUserByIdQuery(int Id) : IQuery<User?>;
 
 public sealed class GetUserByIdQueryHandler(IUserRepository userRepository) : IQueryHandler<GetUserByIdQuery, User?>
 {

@@ -4,11 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Rentar.Shared.Application.Caching;
+using Rentar.Shared.Application.Data;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Application.Validation;
 using Rentar.Shared.Infrastructure;
 using Rentar.Shared.Infrastructure.Modules;
 using Rentar.Shared.Infrastructure.Persistence;
+using System.Reflection;
 using Xunit;
 
 namespace Rentar.ArchitectureTests;
@@ -123,14 +125,10 @@ public class UseCaseTests
     public void EveryUseCase_IsNamedAndFiledAfterItsKind(string assemblyName)
     {
         var problems = new List<string>();
-        var handledInterfaces = HandlersIn(RentarAssembly.Parse(assemblyName))
-            .SelectMany(UseCaseRegistrationExtensions.HandledInterfacesOf);
 
-        foreach (var handled in handledInterfaces)
+        foreach (var useCase in UseCasesIn(RentarAssembly.Parse(assemblyName)))
         {
-            var isQuery = handled.GetGenericTypeDefinition() == typeof(IQueryHandler<,>);
-            var (suffix, folder) = isQuery ? ("Query", "Queries") : ("Command", "Commands");
-            var useCase = handled.GetGenericArguments()[0];
+            var (suffix, folder) = IsQuery(useCase) ? ("Query", "Queries") : ("Command", "Commands");
 
             if (!useCase.Name.EndsWith(suffix, StringComparison.Ordinal))
             {
@@ -146,18 +144,80 @@ public class UseCaseTests
         Assert.Empty(problems);
     }
 
+    /// <summary>
+    /// The sender runs a use case by finding the one handler of its record, so a record with no handler fails the first
+    /// time it is sent, and one with two has no single handler to find.
+    /// </summary>
     [Fact]
     public void EveryUseCase_HasExactlyOneHandler()
     {
-        var shared = ApplicationLayers()
+        var handlersByUseCase = ApplicationLayers()
             .SelectMany(HandlersIn)
             .SelectMany(handler => UseCaseRegistrationExtensions.HandledInterfacesOf(handler)
                 .Select(handled => (UseCase: handled.GetGenericArguments()[0], Handler: handler)))
             .GroupBy(pair => pair.UseCase)
-            .Where(group => group.Count() > 1)
-            .Select(group => $"{group.Key.Name}: {string.Join(", ", group.Select(pair => pair.Handler.Name))}");
+            .ToDictionary(group => group.Key, group => group.Select(pair => pair.Handler.Name).ToList());
 
-        Assert.Empty(shared);
+        var problems = ApplicationLayers()
+            .SelectMany(UseCasesIn)
+            .Select(useCase => handlersByUseCase.GetValueOrDefault(useCase, []) switch
+            {
+                [] => $"{useCase.Name} has no handler",
+                [_] => null,
+                var handlers => $"{useCase.Name} has {handlers.Count} handlers: {string.Join(", ", handlers)}"
+            })
+            .OfType<string>();
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// A use case is a sealed record of exactly one kind: <see cref="ICommand"/>, <see cref="ICommand{TResult}"/> or
+    /// <see cref="IQuery{TResult}"/>. The sender picks the handler by the record's own type and its kind, so a record
+    /// derived from another, or of two kinds, would have no single handler to run.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ApplicationAssemblies))]
+    public void EveryUseCase_IsASealedRecord_OfExactlyOneKind(string assemblyName)
+    {
+        var problems = new List<string>();
+
+        foreach (var useCase in UseCasesIn(RentarAssembly.Parse(assemblyName)))
+        {
+            if (!useCase.IsSealed || useCase.GetMethod("<Clone>$") is null)
+            {
+                problems.Add($"{useCase.Name} should be a sealed record");
+            }
+
+            var kinds = KindsOf(useCase).ToList();
+            if (kinds.Count != 1)
+            {
+                problems.Add($"{useCase.Name} is of {kinds.Count} kinds ({string.Join(", ", kinds.Select(NameOf))}) instead of one");
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// A use case runs through <see cref="ISender"/>, which wraps its handler in the pipeline's behaviors. A handler
+    /// taken as a parameter, by a constructor or an endpoint, would run without them: unvalidated, uncached, and a
+    /// command outside any transaction.
+    /// </summary>
+    [Fact]
+    public void NoCode_TakesAUseCaseHandler()
+    {
+        const BindingFlags declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+            | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+        var problems = RentarAssembly.All
+            .SelectMany(assembly => assembly.Load().GetTypes())
+            .SelectMany(type => type.GetConstructors(declared).Cast<MethodBase>().Concat(type.GetMethods(declared))
+                .SelectMany(method => method.GetParameters()
+                    .Where(parameter => IsUseCaseHandler(parameter.ParameterType))
+                    .Select(parameter => $"{type.FullName}.{method.Name} takes {parameter.ParameterType} {parameter.Name}; send the use case with ISender")));
+
+        Assert.Empty(problems);
     }
 
     /// <summary>
@@ -168,6 +228,34 @@ public class UseCaseTests
     public void ModuleServices_Build_WithNoSingletonHoldingAScopedService()
     {
         Assert.NotNull(ModuleProvider.Value);
+    }
+
+    /// <summary>
+    /// The sender resolves a use case's handler and its kind's behaviors when the use case is sent. The behaviors are
+    /// open generics, which building the container does not check, so this resolves them for every use case: a service
+    /// missing from either fails here rather than on a request.
+    /// </summary>
+    [Fact]
+    public void EveryUseCase_ResolvesItsHandlerAndBehaviors()
+    {
+        using var scope = ModuleProvider.Value.CreateScope();
+        var problems = new List<string>();
+
+        foreach (var useCase in ApplicationLayers().SelectMany(UseCasesIn))
+        {
+            var (kind, result, handler) = PipelineOf(useCase);
+            try
+            {
+                scope.ServiceProvider.GetRequiredService(handler);
+                _ = scope.ServiceProvider.GetKeyedServices(typeof(IUseCaseBehavior<,>).MakeGenericType(useCase, result), kind).ToList();
+            }
+            catch (Exception exception)
+            {
+                problems.Add($"{useCase.Name}: {exception.Message}");
+            }
+        }
+
+        Assert.Empty(problems);
     }
 
     [Fact]
@@ -237,7 +325,7 @@ public class UseCaseTests
 
     /// <summary>
     /// One <see cref="PagedQueryValidator{TQuery}"/> is registered for every module, as an open generic constrained to
-    /// <see cref="Rentar.Shared.Application.Data.IPagedQuery"/>: every paged query gets it, and the container leaves it
+    /// <see cref="IPagedQuery"/>: every paged query gets it, and the container leaves it
     /// out for every other query rather than failing to resolve its validators.
     /// </summary>
     [Fact]
@@ -252,7 +340,7 @@ public class UseCaseTests
             .Where(handled => handled.GetGenericTypeDefinition() == typeof(IQueryHandler<,>))
             .Select(handled => handled.GetGenericArguments()[0]))
         {
-            var isPaged = typeof(Rentar.Shared.Application.Data.IPagedQuery).IsAssignableFrom(query);
+            var isPaged = typeof(IPagedQuery).IsAssignableFrom(query);
             var getsPagingValidator = scope.ServiceProvider.GetServices(typeof(IValidator<>).MakeGenericType(query))
                 .Any(validator => validator!.GetType() is { IsGenericType: true } type
                     && type.GetGenericTypeDefinition() == typeof(PagedQueryValidator<>));
@@ -269,35 +357,43 @@ public class UseCaseTests
     }
 
     /// <summary>
-    /// The cache behaviors only wrap the handler kind their marker belongs to, so a marker anywhere else would silently
-    /// do nothing: <see cref="ICachedQuery"/> is for a query record, <see cref="IInvalidatesCache"/> for a command record.
+    /// A paged query is an <see cref="IPagedQuery{TItem}"/>, which also makes it a query for a page. The non-generic
+    /// <see cref="IPagedQuery"/> on its own, which the paging validator is constrained to, would let a query that pages
+    /// answer something other than a page.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ApplicationAssemblies))]
+    public void EveryPagedQuery_AnswersAPage(string assemblyName)
+    {
+        var problems = RentarAssembly.Parse(assemblyName).Load().GetTypes()
+            .Where(type => !type.IsInterface && typeof(IPagedQuery).IsAssignableFrom(type))
+            .Where(type => !type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IPagedQuery<>)))
+            .Select(type => $"{type.Name} is an IPagedQuery but not an IPagedQuery<TItem>, so it need not answer a page");
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// The cache behaviors only run for the kind of use case their marker belongs to, so a marker anywhere else would
+    /// silently do nothing: <see cref="ICachedQuery"/> is for a query record, <see cref="IInvalidatesCache"/> for a
+    /// command record.
     /// </summary>
     [Theory]
     [MemberData(nameof(ApplicationAssemblies))]
     public void EveryCacheMarker_IsOnAUseCaseItAppliesTo(string assemblyName)
     {
-        var assembly = RentarAssembly.Parse(assemblyName);
-        var handled = HandlersIn(assembly).SelectMany(UseCaseRegistrationExtensions.HandledInterfacesOf).ToList();
-        var queries = handled
-            .Where(i => i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>))
-            .Select(i => i.GetGenericArguments()[0])
-            .ToHashSet();
-        var commands = handled
-            .Where(i => i.GetGenericTypeDefinition() != typeof(IQueryHandler<,>))
-            .Select(i => i.GetGenericArguments()[0])
-            .ToHashSet();
         var problems = new List<string>();
 
-        foreach (var type in assembly.Load().GetTypes())
+        foreach (var type in RentarAssembly.Parse(assemblyName).Load().GetTypes())
         {
-            if (typeof(ICachedQuery).IsAssignableFrom(type) && !queries.Contains(type))
+            if (typeof(ICachedQuery).IsAssignableFrom(type) && !IsQuery(type))
             {
-                problems.Add($"{type.Name} is an ICachedQuery, which only applies to a query a handler answers");
+                problems.Add($"{type.Name} is an ICachedQuery, which only applies to a query");
             }
 
-            if (typeof(IInvalidatesCache).IsAssignableFrom(type) && !commands.Contains(type))
+            if (typeof(IInvalidatesCache).IsAssignableFrom(type) && !IsCommand(type))
             {
-                problems.Add($"{type.Name} is an IInvalidatesCache, which only applies to a command a handler carries out");
+                problems.Add($"{type.Name} is an IInvalidatesCache, which only applies to a command");
             }
         }
 
@@ -313,6 +409,71 @@ public class UseCaseTests
     {
         return assembly.Load().GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && UseCaseRegistrationExtensions.HandledInterfacesOf(type).Any());
+    }
+
+    /// <summary>
+    /// The use case records an assembly declares: every type that implements <see cref="IUseCase{TResult}"/>.
+    /// </summary>
+    private static IEnumerable<Type> UseCasesIn(RentarAssembly assembly)
+    {
+        return assembly.Load().GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.GetInterfaces()
+                .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IUseCase<>)));
+    }
+
+    /// <summary>
+    /// The kind markers a type implements, of <see cref="ICommand"/>, <see cref="ICommand{TResult}"/> and
+    /// <see cref="IQuery{TResult}"/>.
+    /// </summary>
+    private static IEnumerable<Type> KindsOf(Type type)
+    {
+        return type.GetInterfaces().Where(i => i == typeof(ICommand)
+            || (i.IsGenericType && (i.GetGenericTypeDefinition() == typeof(ICommand<>) || i.GetGenericTypeDefinition() == typeof(IQuery<>))));
+    }
+
+    /// <summary>A kind's name as written in code, e.g. <c>IQuery&lt;&gt;</c> rather than <c>IQuery`1</c>.</summary>
+    private static string NameOf(Type kind)
+    {
+        return kind.IsGenericType ? $"{kind.Name[..kind.Name.IndexOf('`')]}<>" : kind.Name;
+    }
+
+    /// <summary>
+    /// A closed handler interface, e.g. <c>IQueryHandler&lt;GetBrandsQuery, Page&lt;Brand&gt;&gt;</c>. An open one,
+    /// such as the <c>TQuery</c> a generic type is written over, names no use case a caller could run.
+    /// </summary>
+    private static bool IsUseCaseHandler(Type type)
+    {
+        return type is { IsGenericType: true, ContainsGenericParameters: false }
+            && type.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(ICommandHandler<>) || definition == typeof(ICommandHandler<,>) || definition == typeof(IQueryHandler<,>));
+    }
+
+    /// <summary>
+    /// What the sender resolves to run a use case: the kind its behaviors are registered under, the result they run
+    /// with, and its handler's interface.
+    /// </summary>
+    private static (UseCaseKind Kind, Type Result, Type Handler) PipelineOf(Type useCase)
+    {
+        var kind = KindsOf(useCase).Single();
+        if (kind == typeof(ICommand))
+        {
+            return (UseCaseKind.Command, typeof(Unit), typeof(ICommandHandler<>).MakeGenericType(useCase));
+        }
+
+        var result = kind.GetGenericArguments()[0];
+        return kind.GetGenericTypeDefinition() == typeof(IQuery<>)
+            ? (UseCaseKind.Query, result, typeof(IQueryHandler<,>).MakeGenericType(useCase, result))
+            : (UseCaseKind.Command, result, typeof(ICommandHandler<,>).MakeGenericType(useCase, result));
+    }
+
+    private static bool IsQuery(Type type)
+    {
+        return KindsOf(type).Any(kind => kind.IsGenericType && kind.GetGenericTypeDefinition() == typeof(IQuery<>));
+    }
+
+    private static bool IsCommand(Type type)
+    {
+        return KindsOf(type).Any(kind => kind == typeof(ICommand) || (kind.IsGenericType && kind.GetGenericTypeDefinition() == typeof(ICommand<>)));
     }
 
     private static IEnumerable<Type> ValidatorsIn(RentarAssembly assembly)
@@ -344,14 +505,19 @@ public class UseCaseTests
 
     /// <summary>
     /// Registers every module the way the host does, with the shared infrastructure, logging and environment the host
-    /// adds. The contexts are never opened, but the host refuses to build one without a connection string.
+    /// adds. The contexts are never opened, but the host refuses to build one without a connection string, and the
+    /// token options it validates must be set for the token use cases to resolve.
     /// </summary>
     private static IServiceCollection RegisterModules()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [$"ConnectionStrings:{DatabaseConnection.ConnectionStringName}"] = "Host=localhost;Database=rentar"
+                [$"ConnectionStrings:{DatabaseConnection.ConnectionStringName}"] = "Host=localhost;Database=rentar",
+                ["TokenOptions:Issuer"] = "rentar-architecture-tests",
+                ["TokenOptions:Audience"] = "rentar-architecture-tests",
+                ["TokenOptions:AccessTokenExpiration"] = "10",
+                ["TokenOptions:SecurityKey"] = new string('k', 64)
             })
             .Build();
         var services = new ServiceCollection();

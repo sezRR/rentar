@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Identity.Application.Auth.Commands;
 
 /// <summary>Issues an access token carrying the user's operation claims.</summary>
-public sealed record CreateAccessTokenCommand(User User);
+public sealed record CreateAccessTokenCommand(User User) : ICommand<AccessToken>;
 
 public sealed class CreateAccessTokenCommandHandler(IUserRepository userRepository, ITokenHelper tokenHelper) : ICommandHandler<CreateAccessTokenCommand, AccessToken>
 {

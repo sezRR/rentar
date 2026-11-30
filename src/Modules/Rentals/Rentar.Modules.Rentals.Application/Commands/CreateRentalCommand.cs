@@ -1,6 +1,5 @@
 using FluentValidation;
 using Rentar.Modules.Rentals.Application.Common.Interfaces;
-using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Application.Queries;
 using Rentar.Modules.Rentals.Contracts.Events;
 using Rentar.Modules.Rentals.Domain;
@@ -20,7 +19,7 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 /// The rental keeps that snapshot of the car, the customer and the daily price, so later changes in those modules leave
 /// it as it was booked.
 /// </summary>
-public sealed record CreateRentalCommand(int CarId, int CustomerId, DateTime RentDate, DateTime ReturnDate);
+public sealed record CreateRentalCommand(int CarId, int CustomerId, DateTime RentDate, DateTime ReturnDate) : ICommand<Rental>;
 
 public sealed class CreateRentalCommandValidator : UseCaseValidator<CreateRentalCommand>
 {
@@ -33,7 +32,7 @@ public sealed class CreateRentalCommandValidator : UseCaseValidator<CreateRental
 
 public sealed class CreateRentalCommandHandler(
     IRentalRepository rentalRepository,
-    IQueryHandler<GetRentalSnapshotQuery, RentalSnapshotResponse> getSnapshot,
+    ISender sender,
     IEventPublisher eventPublisher) : ICommandHandler<CreateRentalCommand, Rental>
 {
     // Bookings of the same car or customer take turns (LockBookingsAsync), and read committed lets each one's check see
@@ -41,7 +40,7 @@ public sealed class CreateRentalCommandHandler(
     // check. The rental and its outbox event commit together.
     public async Task<Rental> HandleAsync(CreateRentalCommand command, CancellationToken cancellationToken = default)
     {
-        var snapshot = await getSnapshot.HandleAsync(new GetRentalSnapshotQuery(command.CarId, command.CustomerId), cancellationToken);
+        var snapshot = await sender.SendAsync(new GetRentalSnapshotQuery(command.CarId, command.CustomerId), cancellationToken);
 
         await rentalRepository.LockBookingsAsync(command.CarId, command.CustomerId, cancellationToken);
 

@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.Cars.Queries;
 
 /// <summary>Every car with the names of its brand and color, or one page of them.</summary>
-public sealed record GetCarDetailsQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCarDetailsQuery(PageRequest? Page = null) : IPagedQuery<CarDetailResponse>;
 
 public sealed class GetCarDetailsQueryHandler(ICarRepository carRepository) : IQueryHandler<GetCarDetailsQuery, Page<CarDetailResponse>>
 {

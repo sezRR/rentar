@@ -5,16 +5,15 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Rentals.Application;
 
 public class RentalsModuleApi(
-    IQueryHandler<CheckCarAvailabilityQuery, bool> checkCarAvailability,
-    IQueryHandler<CheckCarHasRentalsQuery, bool> checkCarHasRentals) : IRentalsModuleApi
+    ISender sender) : IRentalsModuleApi
 {
     public Task<bool> IsCarAvailableAsync(int carId, DateTime rentDate, DateTime returnDate, CancellationToken cancellationToken = default)
     {
-        return checkCarAvailability.HandleAsync(new CheckCarAvailabilityQuery(carId, rentDate, returnDate), cancellationToken);
+        return sender.SendAsync(new CheckCarAvailabilityQuery(carId, rentDate, returnDate), cancellationToken);
     }
 
     public Task<bool> HasRentalsAsync(int carId, CancellationToken cancellationToken = default)
     {
-        return checkCarHasRentals.HandleAsync(new CheckCarHasRentalsQuery(carId), cancellationToken);
+        return sender.SendAsync(new CheckCarHasRentalsQuery(carId), cancellationToken);
     }
 }

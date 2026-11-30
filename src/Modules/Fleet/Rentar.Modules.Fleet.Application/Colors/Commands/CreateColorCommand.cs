@@ -7,7 +7,7 @@ using Rentar.Shared.Application.Validation;
 namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 
 /// <summary>Stores a new color and answers it with its id set.</summary>
-public sealed record CreateColorCommand(string ColorName);
+public sealed record CreateColorCommand(string ColorName) : ICommand<Color>;
 
 public sealed class CreateColorCommandValidator : UseCaseValidator<CreateColorCommand>
 {

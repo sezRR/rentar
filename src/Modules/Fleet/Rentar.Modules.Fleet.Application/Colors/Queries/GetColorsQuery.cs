@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Fleet.Application.Colors.Queries;
 
 /// <summary>Every color, or one page of them.</summary>
-public sealed record GetColorsQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetColorsQuery(PageRequest? Page = null) : IPagedQuery<Color>;
 
 public sealed class GetColorsQueryHandler(IColorRepository colorRepository) : IQueryHandler<GetColorsQuery, Page<Color>>
 {

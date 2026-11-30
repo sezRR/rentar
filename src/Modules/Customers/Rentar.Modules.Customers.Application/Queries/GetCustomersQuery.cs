@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Customers.Application.Queries;
 
 /// <summary>Every customer, or one page of them.</summary>
-public sealed record GetCustomersQuery(PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCustomersQuery(PageRequest? Page = null) : IPagedQuery<Customer>;
 
 public sealed class GetCustomersQueryHandler(ICustomerRepository customerRepository) : IQueryHandler<GetCustomersQuery, Page<Customer>>
 {

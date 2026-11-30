@@ -9,7 +9,7 @@ namespace Rentar.Modules.Rentals.Application.Queries;
 /// no statuses, and a cancelled rental holds no car. It fails when the car has more than one such rental;
 /// <see cref="GetRentalsByCarQuery"/> lists them all.
 /// </summary>
-public sealed record GetRentalByCarQuery(int CarId);
+public sealed record GetRentalByCarQuery(int CarId) : IQuery<Rental?>;
 
 public sealed class GetRentalByCarQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalByCarQuery, Rental?>
 {

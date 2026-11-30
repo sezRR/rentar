@@ -13,7 +13,7 @@ namespace Rentar.Modules.Identity.Application.Auth.Queries;
 /// A right password whose hash is weaker than a new one would be, e.g. a legacy one, is hashed again and stored, so
 /// weak hashes go away as their users sign in. That is the one thing this query writes, and the caller never sees it.
 /// </remarks>
-public sealed record VerifyCredentialsQuery(string Email, string Password);
+public sealed record VerifyCredentialsQuery(string Email, string Password) : IQuery<User>;
 
 public sealed class VerifyCredentialsQueryHandler(IUserRepository userRepository, IPasswordHasher passwordHasher)
     : IQueryHandler<VerifyCredentialsQuery, User>

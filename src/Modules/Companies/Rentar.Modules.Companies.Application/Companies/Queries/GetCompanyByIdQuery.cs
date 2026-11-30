@@ -9,7 +9,7 @@ namespace Rentar.Modules.Companies.Application.Companies.Queries;
 /// The company, for any of its employees; throws <see cref="NotFoundException"/> when <see cref="ActorUserId"/> does
 /// not work there, whether or not the company exists.
 /// </summary>
-public sealed record GetCompanyByIdQuery(int ActorUserId, int CompanyId);
+public sealed record GetCompanyByIdQuery(int ActorUserId, int CompanyId) : IQuery<Company>;
 
 public sealed class GetCompanyByIdQueryHandler(IEmployeeRepository employeeRepository) : IQueryHandler<GetCompanyByIdQuery, Company>
 {

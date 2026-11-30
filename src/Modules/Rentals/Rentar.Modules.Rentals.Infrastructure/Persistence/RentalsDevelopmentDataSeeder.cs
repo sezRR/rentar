@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Application.Queries;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.UseCases;
@@ -9,7 +8,7 @@ namespace Rentar.Modules.Rentals.Infrastructure.Persistence;
 
 internal sealed class RentalsDevelopmentDataSeeder(
     RentalsDbContext database,
-    IQueryHandler<GetRentalSnapshotQuery, RentalSnapshotResponse> getSnapshot,
+    ISender sender,
     TimeProvider timeProvider) : IDevelopmentDataSeeder
 {
     public int Order => 60;
@@ -42,7 +41,7 @@ internal sealed class RentalsDevelopmentDataSeeder(
 
             // Demo history, not a real booking: no outbox event or gateway charge is produced. It still keeps the car and
             // customer as they are now, like a booking does.
-            var snapshot = await getSnapshot.HandleAsync(new GetRentalSnapshotQuery(carId, customerId), cancellationToken);
+            var snapshot = await sender.SendAsync(new GetRentalSnapshotQuery(carId, customerId), cancellationToken);
             database.Rentals.Add(
                 new Rental(carId, customerId, start, end, snapshot.Car, snapshot.Customer, snapshot.DailyPrice).Confirmed());
             await database.SaveChangesAsync(cancellationToken);

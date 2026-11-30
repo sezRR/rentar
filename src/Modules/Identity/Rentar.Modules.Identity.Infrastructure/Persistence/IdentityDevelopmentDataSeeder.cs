@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Rentar.Modules.Identity.Application.Auth.Commands;
-using Rentar.Modules.Identity.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Infrastructure.Persistence.Seeding;
 
@@ -8,7 +7,7 @@ namespace Rentar.Modules.Identity.Infrastructure.Persistence;
 
 internal sealed class IdentityDevelopmentDataSeeder(
     IdentityDbContext database,
-    ICommandHandler<RegisterUserCommand, User> registerUser) : IDevelopmentDataSeeder
+    ISender sender) : IDevelopmentDataSeeder
 {
     public int Order => 10;
 
@@ -22,7 +21,7 @@ internal sealed class IdentityDevelopmentDataSeeder(
         })
         {
             var user = await database.Users.SingleOrDefaultAsync(user => user.Email == email, cancellationToken)
-                ?? await registerUser.HandleAsync(new RegisterUserCommand(firstName, "Demo", email, "Passw0rd!"), cancellationToken);
+                ?? await sender.SendAsync(new RegisterUserCommand(firstName, "Demo", email, "Passw0rd!"), cancellationToken);
             context.SetId(key, user.Id);
         }
     }

@@ -4,7 +4,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Rentals.Application.Queries;
 
 /// <summary>Whether any rental, past, upcoming or cancelled, is of the Fleet car <see cref="CarId"/>.</summary>
-public sealed record CheckCarHasRentalsQuery(int CarId);
+public sealed record CheckCarHasRentalsQuery(int CarId) : IQuery<bool>;
 
 public sealed class CheckCarHasRentalsQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<CheckCarHasRentalsQuery, bool>
 {

@@ -5,7 +5,7 @@ using Rentar.Shared.Kernel.Exceptions;
 namespace Rentar.Modules.Fleet.Application.Brands.Commands;
 
 /// <summary>Deletes the brand; throws <see cref="ConflictException"/> while a car still has it.</summary>
-public sealed record DeleteBrandCommand(int Id);
+public sealed record DeleteBrandCommand(int Id) : ICommand;
 
 public sealed class DeleteBrandCommandHandler(IBrandRepository brandRepository) : ICommandHandler<DeleteBrandCommand>
 {

@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Fleet.Application.CarImages.Queries;
 
 /// <summary>Answers the image, or <c>null</c> when there is none with that id.</summary>
-public sealed record GetCarImageByIdQuery(int Id);
+public sealed record GetCarImageByIdQuery(int Id) : IQuery<CarImage?>;
 
 public sealed class GetCarImageByIdQueryHandler(ICarImageRepository carImageRepository) : IQueryHandler<GetCarImageByIdQuery, CarImage?>
 {

@@ -16,7 +16,7 @@ namespace Rentar.Modules.Identity.Application.Users.Commands;
 /// Throws <see cref="NotFoundException"/> for an unknown user, and <see cref="ConflictException"/> while the user is
 /// the last employee holding every permission at a company, which would leave nobody able to run it.
 /// </remarks>
-public sealed record DeactivateUserCommand(int Id);
+public sealed record DeactivateUserCommand(int Id) : ICommand;
 
 public sealed class DeactivateUserCommandHandler(IUserRepository userRepository, ICompaniesModuleApi companiesModule, IEventPublisher eventPublisher)
     : ICommandHandler<DeactivateUserCommand>

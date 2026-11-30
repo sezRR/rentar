@@ -4,10 +4,10 @@ using Rentar.Shared.Application.UseCases;
 
 namespace Rentar.Modules.Payments.Application;
 
-public class PaymentsModuleApi(ICommandHandler<TakePaymentCommand, bool> takePayment) : IPaymentsModuleApi
+public class PaymentsModuleApi(ISender sender) : IPaymentsModuleApi
 {
     public Task<bool> PayAsync(CancellationToken cancellationToken = default)
     {
-        return takePayment.HandleAsync(new TakePaymentCommand(), cancellationToken);
+        return sender.SendAsync(new TakePaymentCommand(), cancellationToken);
     }
 }

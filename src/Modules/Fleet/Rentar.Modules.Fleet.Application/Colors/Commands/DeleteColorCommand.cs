@@ -5,7 +5,7 @@ using Rentar.Shared.Kernel.Exceptions;
 namespace Rentar.Modules.Fleet.Application.Colors.Commands;
 
 /// <summary>Deletes the color; throws <see cref="ConflictException"/> while a car still has it.</summary>
-public sealed record DeleteColorCommand(int Id);
+public sealed record DeleteColorCommand(int Id) : ICommand;
 
 public sealed class DeleteColorCommandHandler(IColorRepository colorRepository) : ICommandHandler<DeleteColorCommand>
 {

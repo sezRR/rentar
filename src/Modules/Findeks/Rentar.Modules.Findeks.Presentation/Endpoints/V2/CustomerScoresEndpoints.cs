@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Findeks.Application.Commands;
 using Rentar.Modules.Findeks.Application.Queries;
-using Rentar.Modules.Findeks.Domain;
 using Rentar.Shared.Application.UseCases;
 using Rentar.Shared.Presentation.Endpoints;
 
@@ -26,11 +25,11 @@ public class CustomerScoresEndpoints : IEndpoint
     }
 
     private static async Task<Results<Ok<CustomerScoreResponse>, ProblemHttpResult>> Get(
-        IQueryHandler<GetCustomerScoreQuery, CustomerScore?> getCustomerScore,
+        ISender sender,
         int customerId,
         CancellationToken cancellationToken)
     {
-        var score = await getCustomerScore.HandleAsync(new GetCustomerScoreQuery(customerId), cancellationToken);
+        var score = await sender.SendAsync(new GetCustomerScoreQuery(customerId), cancellationToken);
         return score is null ? RestResults.NotFound("Score of customer", customerId) : TypedResults.Ok(CustomerScoreResponse.From(score));
     }
 
@@ -39,11 +38,11 @@ public class CustomerScoresEndpoints : IEndpoint
     /// so it is a POST rather than a PUT.
     /// </summary>
     private static async Task<Ok<CustomerScoreResponse>> Calculate(
-        ICommandHandler<CalculateCustomerScoreCommand, CustomerScore> calculateCustomerScore,
+        ISender sender,
         int customerId,
         CancellationToken cancellationToken)
     {
-        var score = await calculateCustomerScore.HandleAsync(new CalculateCustomerScoreCommand(customerId), cancellationToken);
+        var score = await sender.SendAsync(new CalculateCustomerScoreCommand(customerId), cancellationToken);
         return TypedResults.Ok(CustomerScoreResponse.From(score));
     }
 }

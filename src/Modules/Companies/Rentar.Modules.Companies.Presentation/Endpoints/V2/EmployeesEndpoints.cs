@@ -2,12 +2,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using Rentar.Modules.Companies.Application.Common.Models;
 using Rentar.Modules.Companies.Application.Employees.Commands;
 using Rentar.Modules.Companies.Application.Employees.Queries;
 using Rentar.Shared.Application.Security;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Companies.Presentation.Endpoints.V2;
@@ -39,13 +37,13 @@ public class EmployeesEndpoints : IEndpoint
 
     /// <summary>One page of the company's employees with their names and roles; needs <c>employees.read</c>.</summary>
     private static async Task<Ok<PagedResponse<EmployeeResponse>>> GetAll(
-        IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>> getEmployees,
+        ISender sender,
         ICurrentUser currentUser,
         int companyId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        var employees = await getEmployees.HandleAsync(
+        var employees = await sender.SendAsync(
             new GetEmployeesQuery(currentUser.RequireUserId(), companyId, paging.ToRequest()),
             cancellationToken);
         return RestResults.Paged(employees, EmployeeResponse.From);
@@ -55,14 +53,14 @@ public class EmployeesEndpoints : IEndpoint
     /// Employs a user with some of the company's roles; needs <c>employees.manage</c> and every permission those roles grant.
     /// </summary>
     private static async Task<Created<EmployeeResponse>> Add(
-        ICommandHandler<AddEmployeeCommand, EmployeeDetailResponse> addEmployee,
+        ISender sender,
         ICurrentUser currentUser,
         HttpRequest request,
         int companyId,
         EmployeeRequest body,
         CancellationToken cancellationToken)
     {
-        var employee = await addEmployee.HandleAsync(
+        var employee = await sender.SendAsync(
             new AddEmployeeCommand(currentUser.RequireUserId(), companyId, body.UserId, body.RoleIds),
             cancellationToken);
 
@@ -74,13 +72,13 @@ public class EmployeesEndpoints : IEndpoint
     /// The last employee holding every permission can not be removed.
     /// </summary>
     private static async Task<NoContent> Remove(
-        ICommandHandler<RemoveEmployeeCommand> removeEmployee,
+        ISender sender,
         ICurrentUser currentUser,
         int companyId,
         int employeeId,
         CancellationToken cancellationToken)
     {
-        await removeEmployee.HandleAsync(new RemoveEmployeeCommand(currentUser.RequireUserId(), companyId, employeeId), cancellationToken);
+        await sender.SendAsync(new RemoveEmployeeCommand(currentUser.RequireUserId(), companyId, employeeId), cancellationToken);
         return TypedResults.NoContent();
     }
 }

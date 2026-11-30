@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Fleet.Application.Brands.Queries;
 
 /// <summary>Answers the brand, or <c>null</c> when there is none with that id.</summary>
-public sealed record GetBrandByIdQuery(int Id);
+public sealed record GetBrandByIdQuery(int Id) : IQuery<Brand?>;
 
 public sealed class GetBrandByIdQueryHandler(IBrandRepository brandRepository) : IQueryHandler<GetBrandByIdQuery, Brand?>
 {

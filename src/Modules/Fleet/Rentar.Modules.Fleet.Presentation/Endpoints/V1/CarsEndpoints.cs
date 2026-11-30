@@ -7,7 +7,6 @@ using Rentar.Modules.Fleet.Application.Cars.Queries;
 using Rentar.Modules.Fleet.Application.Common.Models;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
@@ -30,55 +29,55 @@ public class CarsEndpoints : IEndpoint
         group.MapPost("/delete", Delete);
     }
 
-    private static async Task<Ok<V1Response<List<Car>>>> GetAll(IQueryHandler<GetCarsQuery, List<Car>> getCars, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<List<Car>>>> GetAll(ISender sender, CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getCars.HandleAsync(new GetCarsQuery(), cancellationToken), Messages.CarsListed);
+        return V1Results.Ok(await sender.SendAsync(new GetCarsQuery(), cancellationToken), Messages.CarsListed);
     }
 
     private static async Task<Ok<V1Response<List<CarDetailResponse>>>> GetCarDetails(
-        IQueryHandler<GetCarDetailsQuery, Page<CarDetailResponse>> getCarDetails,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getCarDetails.HandleAsync(new GetCarDetailsQuery(), cancellationToken)).Items, null);
+        return V1Results.Ok((await sender.SendAsync(new GetCarDetailsQuery(), cancellationToken)).Items, null);
     }
 
     private static async Task<Ok<V1Response<CarDetailResponse?>>> GetCarDetailsById(
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getCarDetailsById.HandleAsync(new GetCarDetailsByIdQuery(id), cancellationToken), null);
+        return V1Results.Ok(await sender.SendAsync(new GetCarDetailsByIdQuery(id), cancellationToken), null);
     }
 
     private static async Task<Ok<V1Response<List<CarDetailResponse>>>> GetByBrandId(
-        IQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>> getCarsByBrand,
+        ISender sender,
         int brandId,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getCarsByBrand.HandleAsync(new GetCarsByBrandQuery(brandId), cancellationToken)).Items, null);
+        return V1Results.Ok((await sender.SendAsync(new GetCarsByBrandQuery(brandId), cancellationToken)).Items, null);
     }
 
     private static async Task<Ok<V1Response<List<CarDetailResponse>>>> GetByColorId(
-        IQueryHandler<GetCarsByColorQuery, Page<CarDetailResponse>> getCarsByColor,
+        ISender sender,
         int colorId,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getCarsByColor.HandleAsync(new GetCarsByColorQuery(colorId), cancellationToken)).Items, Messages.CarsListed);
+        return V1Results.Ok((await sender.SendAsync(new GetCarsByColorQuery(colorId), cancellationToken)).Items, Messages.CarsListed);
     }
 
     private static async Task<Ok<V1Response<List<CarDetailResponse>>>> GetCarsByBrandIdAndColorId(
-        IQueryHandler<GetCarsByBrandAndColorQuery, Page<CarDetailResponse>> getCarsByBrandAndColor,
+        ISender sender,
         int brandId,
         int colorId,
         CancellationToken cancellationToken)
     {
-        var cars = (await getCarsByBrandAndColor.HandleAsync(new GetCarsByBrandAndColorQuery(brandId, colorId), cancellationToken)).Items;
+        var cars = (await sender.SendAsync(new GetCarsByBrandAndColorQuery(brandId, colorId), cancellationToken)).Items;
         return V1Results.Ok(cars, null);
     }
 
-    private static async Task<Ok<V1Response>> Add(ICommandHandler<CreateCarCommand, Car> createCar, CreateCarCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Add(ISender sender, CreateCarCommand command, CancellationToken cancellationToken)
     {
-        await createCar.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.CarAdded);
     }
 
@@ -86,22 +85,22 @@ public class CarsEndpoints : IEndpoint
     /// Like <c>add</c>, but answers the stored car.
     /// </summary>
     private static async Task<Ok<V1Response<Car>>> AddReturnableData(
-        ICommandHandler<CreateCarCommand, Car> createCar,
+        ISender sender,
         CreateCarCommand command,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await createCar.HandleAsync(command, cancellationToken), null);
+        return V1Results.Ok(await sender.SendAsync(command, cancellationToken), null);
     }
 
-    private static async Task<Ok<V1Response>> Update(ICommandHandler<UpdateCarCommand> updateCar, UpdateCarCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Update(ISender sender, UpdateCarCommand command, CancellationToken cancellationToken)
     {
-        await updateCar.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.CarUpdated);
     }
 
-    private static async Task<Ok<V1Response>> Delete(ICommandHandler<DeleteCarCommand> deleteCar, DeleteCarCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Delete(ISender sender, DeleteCarCommand command, CancellationToken cancellationToken)
     {
-        await deleteCar.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.CarDeleted);
     }
 }

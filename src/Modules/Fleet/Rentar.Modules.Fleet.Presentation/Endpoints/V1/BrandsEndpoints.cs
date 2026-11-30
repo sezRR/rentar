@@ -6,7 +6,6 @@ using Rentar.Modules.Fleet.Application.Brands.Commands;
 using Rentar.Modules.Fleet.Application.Brands.Queries;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
@@ -24,31 +23,31 @@ public class BrandsEndpoints : IEndpoint
         group.MapPost("/delete", Delete);
     }
 
-    private static async Task<Ok<V1Response<List<Brand>>>> GetAll(IQueryHandler<GetBrandsQuery, Page<Brand>> getBrands, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<List<Brand>>>> GetAll(ISender sender, CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getBrands.HandleAsync(new GetBrandsQuery(), cancellationToken)).Items, Messages.BrandsListed);
+        return V1Results.Ok((await sender.SendAsync(new GetBrandsQuery(), cancellationToken)).Items, Messages.BrandsListed);
     }
 
-    private static async Task<Ok<V1Response<Brand?>>> GetById(IQueryHandler<GetBrandByIdQuery, Brand?> getBrandById, int id, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<Brand?>>> GetById(ISender sender, int id, CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getBrandById.HandleAsync(new GetBrandByIdQuery(id), cancellationToken), null);
+        return V1Results.Ok(await sender.SendAsync(new GetBrandByIdQuery(id), cancellationToken), null);
     }
 
-    private static async Task<Ok<V1Response>> Add(ICommandHandler<CreateBrandCommand, Brand> createBrand, CreateBrandCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Add(ISender sender, CreateBrandCommand command, CancellationToken cancellationToken)
     {
-        await createBrand.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.BrandAdded);
     }
 
-    private static async Task<Ok<V1Response>> Update(ICommandHandler<UpdateBrandCommand> updateBrand, UpdateBrandCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Update(ISender sender, UpdateBrandCommand command, CancellationToken cancellationToken)
     {
-        await updateBrand.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.BrandUpdated);
     }
 
-    private static async Task<Ok<V1Response>> Delete(ICommandHandler<DeleteBrandCommand> deleteBrand, DeleteBrandCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Delete(ISender sender, DeleteBrandCommand command, CancellationToken cancellationToken)
     {
-        await deleteBrand.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.BrandDeleted);
     }
 }

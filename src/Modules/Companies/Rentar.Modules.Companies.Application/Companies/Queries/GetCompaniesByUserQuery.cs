@@ -7,7 +7,7 @@ using Rentar.Shared.Kernel.Paging;
 namespace Rentar.Modules.Companies.Application.Companies.Queries;
 
 /// <summary>The companies the Identity user <see cref="UserId"/> works at, or one page of them.</summary>
-public sealed record GetCompaniesByUserQuery(int UserId, PageRequest? Page = null) : IPagedQuery;
+public sealed record GetCompaniesByUserQuery(int UserId, PageRequest? Page = null) : IPagedQuery<Company>;
 
 public sealed class GetCompaniesByUserQueryHandler(ICompanyRepository companyRepository) : IQueryHandler<GetCompaniesByUserQuery, Page<Company>>
 {

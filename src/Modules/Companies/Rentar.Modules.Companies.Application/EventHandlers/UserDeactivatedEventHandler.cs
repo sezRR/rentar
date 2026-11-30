@@ -6,11 +6,11 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Companies.Application.EventHandlers;
 
 /// <summary>A deactivated user can not act for a company any more, so they stop working at all of them.</summary>
-public sealed class UserDeactivatedEventHandler(ICommandHandler<RemoveUserFromCompaniesCommand> removeUserFromCompanies)
+public sealed class UserDeactivatedEventHandler(ISender sender)
     : IIntegrationEventHandler<UserDeactivatedEvent>
 {
     public Task HandleAsync(UserDeactivatedEvent integrationEvent, CancellationToken cancellationToken = default)
     {
-        return removeUserFromCompanies.HandleAsync(new RemoveUserFromCompaniesCommand(integrationEvent.UserId), cancellationToken);
+        return sender.SendAsync(new RemoveUserFromCompaniesCommand(integrationEvent.UserId), cancellationToken);
     }
 }

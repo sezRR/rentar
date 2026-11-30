@@ -6,7 +6,7 @@ using Rentar.Modules.Fleet.Application.Cars;
 namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 
 /// <summary>Deletes every image of the car and their files, all or nothing. A car without images is left as it is.</summary>
-public sealed record DeleteCarImagesOfCarCommand(int CarId) : IInvalidatesCache
+public sealed record DeleteCarImagesOfCarCommand(int CarId) : ICommand, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

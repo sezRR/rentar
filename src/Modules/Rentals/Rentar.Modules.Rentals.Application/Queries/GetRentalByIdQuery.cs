@@ -5,7 +5,7 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Rentals.Application.Queries;
 
 /// <summary>Answers the rental, or <c>null</c> when there is none with that id.</summary>
-public sealed record GetRentalByIdQuery(int Id);
+public sealed record GetRentalByIdQuery(int Id) : IQuery<Rental?>;
 
 public sealed class GetRentalByIdQueryHandler(IRentalRepository rentalRepository) : IQueryHandler<GetRentalByIdQuery, Rental?>
 {

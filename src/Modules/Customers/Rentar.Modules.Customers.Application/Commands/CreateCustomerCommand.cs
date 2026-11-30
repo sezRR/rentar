@@ -20,7 +20,7 @@ namespace Rentar.Modules.Customers.Application.Commands;
 /// or when the Companies module does not hold the user as an employee of <see cref="CompanyId"/>, and
 /// <see cref="ConflictException"/> when the user already has a customer account.
 /// </remarks>
-public sealed record CreateCustomerCommand(int UserId, int? CompanyId = null);
+public sealed record CreateCustomerCommand(int UserId, int? CompanyId = null) : ICommand<Customer>;
 
 public sealed class CreateCustomerCommandHandler(
     ICustomerRepository customerRepository,

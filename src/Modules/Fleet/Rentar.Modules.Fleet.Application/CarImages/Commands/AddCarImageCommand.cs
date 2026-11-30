@@ -13,7 +13,7 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the car already has the most images it may have or the file is not a PNG
 /// or JPEG.
 /// </summary>
-public sealed record AddCarImageCommand(int CarId, FileUpload? File) : IInvalidatesCache
+public sealed record AddCarImageCommand(int CarId, FileUpload? File) : ICommand<CarImage>, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

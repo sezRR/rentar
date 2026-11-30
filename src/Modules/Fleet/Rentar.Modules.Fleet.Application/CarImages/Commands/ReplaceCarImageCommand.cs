@@ -11,7 +11,7 @@ namespace Rentar.Modules.Fleet.Application.CarImages.Commands;
 /// <see cref="BusinessRuleException"/> when the file is missing or not a PNG or JPEG, and
 /// <see cref="NotFoundException"/> when there is no such image.
 /// </summary>
-public sealed record ReplaceCarImageCommand(int Id, FileUpload? File) : IInvalidatesCache
+public sealed record ReplaceCarImageCommand(int Id, FileUpload? File) : ICommand, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

@@ -6,7 +6,6 @@ using Rentar.Modules.Fleet.Application.Colors.Commands;
 using Rentar.Modules.Fleet.Application.Colors.Queries;
 using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V1;
@@ -24,31 +23,31 @@ public class ColorsEndpoints : IEndpoint
         group.MapPost("/delete", Delete);
     }
 
-    private static async Task<Ok<V1Response<List<Color>>>> GetAll(IQueryHandler<GetColorsQuery, Page<Color>> getColors, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<List<Color>>>> GetAll(ISender sender, CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getColors.HandleAsync(new GetColorsQuery(), cancellationToken)).Items, Messages.ColorsListed);
+        return V1Results.Ok((await sender.SendAsync(new GetColorsQuery(), cancellationToken)).Items, Messages.ColorsListed);
     }
 
-    private static async Task<Ok<V1Response<Color?>>> GetById(IQueryHandler<GetColorByIdQuery, Color?> getColorById, int id, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response<Color?>>> GetById(ISender sender, int id, CancellationToken cancellationToken)
     {
-        return V1Results.Ok(await getColorById.HandleAsync(new GetColorByIdQuery(id), cancellationToken), null);
+        return V1Results.Ok(await sender.SendAsync(new GetColorByIdQuery(id), cancellationToken), null);
     }
 
-    private static async Task<Ok<V1Response>> Add(ICommandHandler<CreateColorCommand, Color> createColor, CreateColorCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Add(ISender sender, CreateColorCommand command, CancellationToken cancellationToken)
     {
-        await createColor.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.ColorAdded);
     }
 
-    private static async Task<Ok<V1Response>> Update(ICommandHandler<UpdateColorCommand> updateColor, UpdateColorCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Update(ISender sender, UpdateColorCommand command, CancellationToken cancellationToken)
     {
-        await updateColor.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.ColorUpdated);
     }
 
-    private static async Task<Ok<V1Response>> Delete(ICommandHandler<DeleteColorCommand> deleteColor, DeleteColorCommand command, CancellationToken cancellationToken)
+    private static async Task<Ok<V1Response>> Delete(ISender sender, DeleteColorCommand command, CancellationToken cancellationToken)
     {
-        await deleteColor.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.ColorDeleted);
     }
 }

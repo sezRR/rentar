@@ -4,10 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Fleet.Application.Cars.Commands;
 using Rentar.Modules.Fleet.Application.Cars.Queries;
-using Rentar.Modules.Fleet.Application.Common.Models;
-using Rentar.Modules.Fleet.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Fleet.Presentation.Endpoints.V2;
@@ -37,10 +34,7 @@ public class CarsEndpoints : IEndpoint
     /// Lists one page of cars, optionally only those of a brand, a color, or both. Each filter is its own use case.
     /// </summary>
     private static async Task<Ok<PagedResponse<CarResponse>>> GetAll(
-        IQueryHandler<GetCarDetailsQuery, Page<CarDetailResponse>> getCarDetails,
-        IQueryHandler<GetCarsByBrandQuery, Page<CarDetailResponse>> getCarsByBrand,
-        IQueryHandler<GetCarsByColorQuery, Page<CarDetailResponse>> getCarsByColor,
-        IQueryHandler<GetCarsByBrandAndColorQuery, Page<CarDetailResponse>> getCarsByBrandAndColor,
+        ISender sender,
         int? brandId,
         int? colorId,
         [AsParameters] PageParameters paging,
@@ -49,21 +43,21 @@ public class CarsEndpoints : IEndpoint
         var page = paging.ToRequest();
         var cars = (brandId, colorId) switch
         {
-            ({ } brand, { } color) => await getCarsByBrandAndColor.HandleAsync(new GetCarsByBrandAndColorQuery(brand, color, page), cancellationToken),
-            ({ } brand, null) => await getCarsByBrand.HandleAsync(new GetCarsByBrandQuery(brand, page), cancellationToken),
-            (null, { } color) => await getCarsByColor.HandleAsync(new GetCarsByColorQuery(color, page), cancellationToken),
-            _ => await getCarDetails.HandleAsync(new GetCarDetailsQuery(page), cancellationToken)
+            ({ } brand, { } color) => await sender.SendAsync(new GetCarsByBrandAndColorQuery(brand, color, page), cancellationToken),
+            ({ } brand, null) => await sender.SendAsync(new GetCarsByBrandQuery(brand, page), cancellationToken),
+            (null, { } color) => await sender.SendAsync(new GetCarsByColorQuery(color, page), cancellationToken),
+            _ => await sender.SendAsync(new GetCarDetailsQuery(page), cancellationToken)
         };
 
         return RestResults.Paged(cars.Map(CarResponse.From));
     }
 
     private static async Task<Results<Ok<CarResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        var car = await getCarDetailsById.HandleAsync(new GetCarDetailsByIdQuery(id), cancellationToken);
+        var car = await sender.SendAsync(new GetCarDetailsByIdQuery(id), cancellationToken);
         return car is null ? RestResults.NotFound("Car", id) : TypedResults.Ok(CarResponse.From(car));
     }
 
@@ -71,18 +65,17 @@ public class CarsEndpoints : IEndpoint
     /// Creates a car; a brand or color that is not stored answers 400.
     /// </summary>
     private static async Task<Created<CarResponse>> Create(
-        ICommandHandler<CreateCarCommand, Car> createCar,
-        IQueryHandler<GetCarDetailsByIdQuery, CarDetailResponse?> getCarDetailsById,
+        ISender sender,
         HttpRequest request,
         CarRequest body,
         CancellationToken cancellationToken)
     {
-        var car = await createCar.HandleAsync(
+        var car = await sender.SendAsync(
             new CreateCarCommand(body.BrandId, body.ColorId, body.ModelYear, body.DailyPrice, body.Description, body.MinimumFindeksRating),
             cancellationToken);
 
         // Stored just now, so its details are there.
-        var created = await getCarDetailsById.HandleAsync(new GetCarDetailsByIdQuery(car.Id), cancellationToken);
+        var created = await sender.SendAsync(new GetCarDetailsByIdQuery(car.Id), cancellationToken);
         return RestResults.Created(request, car.Id, CarResponse.From(created!));
     }
 
@@ -90,18 +83,17 @@ public class CarsEndpoints : IEndpoint
     /// Replaces the car; a brand or color that is not stored answers 400.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Update(
-        IQueryHandler<GetCarByIdQuery, Car?> getCarById,
-        ICommandHandler<UpdateCarCommand> updateCar,
+        ISender sender,
         int id,
         CarRequest body,
         CancellationToken cancellationToken)
     {
-        if (await getCarById.HandleAsync(new GetCarByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetCarByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("Car", id);
         }
 
-        await updateCar.HandleAsync(
+        await sender.SendAsync(
             new UpdateCarCommand(id, body.BrandId, body.ColorId, body.ModelYear, body.DailyPrice, body.Description, body.MinimumFindeksRating),
             cancellationToken);
         return TypedResults.NoContent();
@@ -111,17 +103,16 @@ public class CarsEndpoints : IEndpoint
     /// Deletes the car together with its images and their files; a car that has rentals answers 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete(
-        IQueryHandler<GetCarByIdQuery, Car?> getCarById,
-        ICommandHandler<DeleteCarCommand> deleteCar,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        if (await getCarById.HandleAsync(new GetCarByIdQuery(id), cancellationToken) is null)
+        if (await sender.SendAsync(new GetCarByIdQuery(id), cancellationToken) is null)
         {
             return RestResults.NotFound("Car", id);
         }
 
-        await deleteCar.HandleAsync(new DeleteCarCommand(id), cancellationToken);
+        await sender.SendAsync(new DeleteCarCommand(id), cancellationToken);
         return TypedResults.NoContent();
     }
 }

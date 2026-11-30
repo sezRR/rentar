@@ -7,7 +7,6 @@ using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Application.Queries;
 using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Rentals.Presentation.Endpoints.V1;
@@ -27,37 +26,37 @@ public class RentalsEndpoints : IEndpoint
 
     /// <summary>The rentals that hold their car; v1 knows no statuses, so cancelled ones are left out.</summary>
     private static async Task<Ok<V1Response<List<RentalResponse>>>> GetAll(
-        IQueryHandler<GetRentalsQuery, Page<Rental>> getRentals,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var rentals = (await getRentals.HandleAsync(new GetRentalsQuery(), cancellationToken)).Items;
+        var rentals = (await sender.SendAsync(new GetRentalsQuery(), cancellationToken)).Items;
         return V1Results.Ok(
             rentals.Where(r => r.Status != RentalStatus.Cancelled).Select(RentalResponse.From).ToList(),
             Messages.RentalsListed);
     }
 
     private static async Task<Ok<V1Response<RentalResponse?>>> GetRentalByCarId(
-        IQueryHandler<GetRentalByCarQuery, Rental?> getRentalByCar,
+        ISender sender,
         int carId,
         CancellationToken cancellationToken)
     {
-        var rental = await getRentalByCar.HandleAsync(new GetRentalByCarQuery(carId), cancellationToken);
+        var rental = await sender.SendAsync(new GetRentalByCarQuery(carId), cancellationToken);
         return V1Results.Ok(rental is null ? null : RentalResponse.From(rental), null);
     }
 
     private static async Task<Ok<V1Response<List<RentalDetailResponse>>>> GetRentalDetails(
-        IQueryHandler<GetRentalDetailsQuery, Page<RentalDetailResponse>> getRentalDetails,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        return V1Results.Ok((await getRentalDetails.HandleAsync(new GetRentalDetailsQuery(), cancellationToken)).Items, null);
+        return V1Results.Ok((await sender.SendAsync(new GetRentalDetailsQuery(), cancellationToken)).Items, null);
     }
 
     private static async Task<Results<Ok<V1Response>, BadRequest<V1Response>>> IsRentable(
-        IQueryHandler<CheckCarAvailabilityQuery, bool> checkCarAvailability,
+        ISender sender,
         CheckCarAvailabilityQuery query,
         CancellationToken cancellationToken)
     {
-        return await checkCarAvailability.HandleAsync(query, cancellationToken)
+        return await sender.SendAsync(query, cancellationToken)
             ? V1Results.Ok(null)
             : V1Results.Fail(Messages.CarNotAvailable);
     }
@@ -67,11 +66,11 @@ public class RentalsEndpoints : IEndpoint
     /// longer lists. An overlapping active booking of the car or customer answers 400 in the v1 envelope.
     /// </summary>
     private static async Task<Ok<V1Response>> Add(
-        ICommandHandler<CreateRentalCommand, Rental> createRental,
+        ISender sender,
         CreateRentalCommand command,
         CancellationToken cancellationToken)
     {
-        await createRental.HandleAsync(command, cancellationToken);
+        await sender.SendAsync(command, cancellationToken);
         return V1Results.Ok(Messages.RentalAdded);
     }
 }

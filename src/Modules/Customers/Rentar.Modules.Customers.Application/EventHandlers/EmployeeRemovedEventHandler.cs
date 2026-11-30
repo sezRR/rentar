@@ -6,12 +6,12 @@ using Rentar.Shared.Application.UseCases;
 namespace Rentar.Modules.Customers.Application.EventHandlers;
 
 /// <summary>A company customer has to work at the company, so one who leaves it stops renting for it.</summary>
-public sealed class EmployeeRemovedEventHandler(ICommandHandler<ClearCustomerCompanyCommand> clearCustomerCompany)
+public sealed class EmployeeRemovedEventHandler(ISender sender)
     : IIntegrationEventHandler<EmployeeRemovedEvent>
 {
     public Task HandleAsync(EmployeeRemovedEvent integrationEvent, CancellationToken cancellationToken = default)
     {
-        return clearCustomerCompany.HandleAsync(
+        return sender.SendAsync(
             new ClearCustomerCompanyCommand(integrationEvent.UserId, integrationEvent.CompanyId),
             cancellationToken);
     }

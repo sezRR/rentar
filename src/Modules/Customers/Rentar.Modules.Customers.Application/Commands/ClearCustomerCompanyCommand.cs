@@ -8,7 +8,7 @@ namespace Rentar.Modules.Customers.Application.Commands;
 /// customer account stops renting for it and becomes one with no partner company. A customer of another company, or
 /// none, stays as it is.
 /// </summary>
-public sealed record ClearCustomerCompanyCommand(int UserId, int CompanyId);
+public sealed record ClearCustomerCompanyCommand(int UserId, int CompanyId) : ICommand;
 
 public sealed class ClearCustomerCompanyCommandHandler(ICustomerRepository customerRepository) : ICommandHandler<ClearCustomerCompanyCommand>
 {

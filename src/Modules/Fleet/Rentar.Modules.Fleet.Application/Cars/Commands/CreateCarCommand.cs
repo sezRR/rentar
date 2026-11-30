@@ -17,7 +17,7 @@ public sealed record CreateCarCommand(
     int ModelYear,
     decimal DailyPrice,
     string Description,
-    int MinimumFindeksRating) : IInvalidatesCache
+    int MinimumFindeksRating) : ICommand<Car>, IInvalidatesCache
 {
     public static IReadOnlyList<string> CacheTags { get; } = [CarQueryCache.Tag];
 }

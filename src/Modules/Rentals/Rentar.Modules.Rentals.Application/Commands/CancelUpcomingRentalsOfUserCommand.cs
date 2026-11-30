@@ -9,7 +9,7 @@ namespace Rentar.Modules.Rentals.Application.Commands;
 /// Cancels every rental of the Identity user <see cref="UserId"/>'s customer account that has not started yet. Rentals
 /// that started, i.e. whose rent date has passed, stay as they are: the car is on the road already.
 /// </summary>
-public sealed record CancelUpcomingRentalsOfUserCommand(int UserId);
+public sealed record CancelUpcomingRentalsOfUserCommand(int UserId) : ICommand;
 
 public sealed class CancelUpcomingRentalsOfUserCommandHandler(
     IRentalRepository rentalRepository,

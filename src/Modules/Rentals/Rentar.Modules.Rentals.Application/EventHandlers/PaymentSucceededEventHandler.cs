@@ -5,11 +5,11 @@ using Rentar.Shared.Application.UseCases;
 
 namespace Rentar.Modules.Rentals.Application.EventHandlers;
 
-public sealed class PaymentSucceededEventHandler(ICommandHandler<ConfirmRentalCommand> confirmRental)
+public sealed class PaymentSucceededEventHandler(ISender sender)
     : IIntegrationEventHandler<PaymentSucceededEvent>
 {
     public Task HandleAsync(PaymentSucceededEvent integrationEvent, CancellationToken cancellationToken = default)
     {
-        return confirmRental.HandleAsync(new ConfirmRentalCommand(integrationEvent.RentalId), cancellationToken);
+        return sender.SendAsync(new ConfirmRentalCommand(integrationEvent.RentalId), cancellationToken);
     }
 }

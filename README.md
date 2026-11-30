@@ -317,9 +317,11 @@ src/
   Bootstrapper/Rentar.Api           host: composes the modules, nothing else
   Shared/
     Rentar.Shared.Kernel            exceptions, entity and integration event markers (no dependencies)
-    Rentar.Shared.Application       use case handler interfaces, event publisher and handler interfaces, validation,
-                                    the unit of work, the handler behaviors (Behaviors/), ICachedQuery and IInvalidatesCache
-    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext and unit of work, use case registration, IModule,
+    Rentar.Shared.Application       use case kinds (ICommand, IQuery), handler interfaces and ISender, event publisher and
+                                    handler interfaces, validation, the unit of work, the pipeline behaviors (Behaviors/),
+                                    ICachedQuery and IInvalidatesCache
+    Rentar.Shared.Infrastructure    EF repository base, per-module DbContext and unit of work, use case registration and the
+                                    sender, IModule,
                                     messaging (outbox publisher and processor, in-memory event bus, inbox dispatcher)
     Rentar.Shared.Presentation      endpoint discovery, versioned route groups, maintenance gate, exception handler, v1 envelope
   Modules/<Module>/
@@ -457,7 +459,7 @@ Each operation of a module is one use case in its Application project. A use cas
 describing it, its validator if it has one, and a sealed handler, e.g. `Brands/Commands/CreateBrandCommand.cs`:
 
 ```csharp
-public sealed record CreateBrandCommand(string BrandName);
+public sealed record CreateBrandCommand(string BrandName) : ICommand<Brand>;
 
 public sealed class CreateBrandCommandValidator : UseCaseValidator<CreateBrandCommand>
 {
@@ -470,8 +472,11 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
 }
 ```
 
-- Commands change state and implement `ICommandHandler<TCommand>`, or `ICommandHandler<TCommand, TResult>` when the
-  caller needs something back (e.g. the created record). Queries only read and implement `IQueryHandler<TQuery, TResult>`.
+- The record states its kind and what it answers with. A command changes state: it is an `ICommand`, handled by an
+  `ICommandHandler<TCommand>`, or an `ICommand<TResult>`, handled by an `ICommandHandler<TCommand, TResult>`, when the
+  caller needs something back (e.g. the created record). A query only reads: it is an `IQuery<TResult>`, handled by an
+  `IQueryHandler<TQuery, TResult>`. The handler interfaces are constrained to the kinds, so a handler and its record
+  that disagree do not compile.
 - Everything that waits on I/O is asynchronous, from the endpoint down: `HandleAsync`, repositories, module APIs, image
   storage and validation return a `Task` and take the request's `CancellationToken`, which every endpoint passes on.
   Work that never waits (hashing, issuing a token, the Findeks rating) stays synchronous inside
@@ -484,39 +489,54 @@ public sealed class CreateBrandCommandHandler(IBrandRepository brandRepository) 
 - What use cases share sits under the Application project's `Common` folder: the interfaces Infrastructure implements
   (`Common/Interfaces/ICarRepository.cs`, `IImageStorage`, `ITokenHelper`) and the read models queries answer with,
   named `<Name>Response` (`Common/Models/CarDetailResponse.cs`). There are no DTOs.
-- Endpoints, module APIs and event handlers inject the handler they need, e.g.
-  `ICommandHandler<CreateBrandCommand, Brand>`. There is no mediator.
+- Endpoints, module APIs, event handlers and seeders run a use case by sending its record through `ISender`, e.g.
+  `await sender.SendAsync(new CreateBrandCommand(name), cancellationToken)`, which answers with the result the record
+  declares (`Brand`); a command without a result answers with a plain `Task`. The sender is in-house, not MediatR. It
+  finds the record's handler in the caller's scope and runs it in the pipeline below. Nothing takes a handler itself,
+  which would run without the pipeline.
 - Handlers don't call each other; they use repositories, and endpoints combine use cases where needed (v1 login =
   `VerifyCredentialsQuery` + `CreateAccessTokenCommand`).
-- A query that lists implements `IPagedQuery`: it takes an optional `PageRequest Page` (the key to continue
-  after, and a size) and answers a `Page<T>` (`GetBrandsQuery(PageRequest Page = null)` -> `Page<Brand>`). v2
+- A query that lists is an `IPagedQuery<T>`, which makes it an `IQuery<Page<T>>`: it takes an optional
+  `PageRequest? Page` (the key to continue after, and a size) and answers a `Page<T>`
+  (`GetBrandsQuery(PageRequest? Page = null) : IPagedQuery<Brand>` answers `Page<Brand>`). v2
   endpoints bind it with `[AsParameters] PageParameters`, which turns `?cursor=` into the key, and answer
   `RestResults.Paged(page)`, which writes the next key as a cursor; v1 and other use cases leave it `null` and get
   every item as one page. Repositories page in the database by key (`GetPageAsync`, or `ToPageAsync` with a
   `PageKey<T>`), and one shared `PagedQueryValidator` checks the size of every such query, so a list query needs no
   validator of its own for it.
-- `AddUseCasePipeline` (called once in `Program.cs`, after every module is added) wraps every handler in the
-  behaviors in `Rentar.Shared.Application/Behaviors`, MediatR style but as plain decorators of the handler interfaces,
-  registered with Scrutor's `Decorate`. From the outside in: validation (`CommandValidationBehavior`,
-  `QueryValidationBehavior`), the cache (`QueryCachingBehavior` for a query that implements `ICachedQuery`,
-  `CommandCacheInvalidationBehavior` for a command that implements `IInvalidatesCache`), then the transaction
-  (`CommandTransactionBehavior`, around every command). Invalid input never reaches the cache or a transaction, and a
-  cache is cleared only once the change it tells about has committed. The cache behaviors are constrained to their
-  marker, and Scrutor leaves them off every other handler: a query without a marker is only validated, and a command is
-  validated and run in its transaction. `UseCasePipelineTests` pins the order.
-- `Rentar.ArchitectureTests` checks that no managers or services are left, that every handler is sealed and named
-  after its record, that every command and query is named and filed after its kind, that every use case has exactly
-  one handler, that every handler is registered, and the same for validators. It also checks that Application
-  interfaces live in `Common.Interfaces`, that no type is named `*Dto`, that entity properties are `init`-only, and that
-  every repository and module API method returns a `Task` and takes a `CancellationToken`. For events it checks that
-  each is a sealed record named `*Event` in its module's `Contracts.Events` with at least one subscriber, that each
-  event handler is sealed, named after its one event (`<Event>Handler`), filed in `EventHandlers` and registered, that
-  whatever publishes is a command handler, and that every module's context maps an outbox and an inbox and registers
-  them for its own Contracts and Application. Since a command finds its module's unit of work by the assembly that
-  declares it, every use case record lives in its handler's assembly, and no assembly uses `System.Transactions`.
-  `IInvalidatesCache` may only be implemented by a command record and `ICachedQuery` only by a query record, since the
-  behaviors wrap nothing else. The module registrations must build with no singleton holding a scoped service, and
-  `PagedQueryValidator` must check every paged query and no other.
+- `AddUseCasePipeline` (called once in `Program.cs`, after every module is added) registers the sender and the
+  behaviors in `Rentar.Shared.Application/Behaviors`. Each is one `IUseCaseBehavior<TUseCase, TResult>`, written once
+  for commands and queries alike, that runs the rest of the pipeline with `next`. The list reads outermost first, and
+  each behavior is added for commands, for queries or for both:
+
+  ```csharp
+  pipeline
+      .Add(typeof(ValidationBehavior<,>))
+      .AddForQueries(typeof(QueryCachingBehavior<,>))      // a query that implements ICachedQuery
+      .AddForCommands(typeof(CacheInvalidationBehavior<,>)) // a command that implements IInvalidatesCache
+      .AddForCommands(typeof(TransactionBehavior<,>));     // every command
+  ```
+
+  Invalid input never reaches the cache or a transaction, and a cache is cleared only once the change it tells about has
+  committed. Each behavior is a keyed open generic, keyed by `UseCaseKind`; the container hands the sender a kind's
+  behaviors in the order they were added and leaves out one whose constraint the record does not satisfy, so a query
+  without a cache marker is only validated, and a command without one is validated and run in its transaction.
+  `UseCasePipelineTests` pins the order.
+- `Rentar.ArchitectureTests` checks that no managers or services are left, that every handler is sealed and named after
+  its record, that every use case is a sealed record of exactly one kind, named and filed after it, with exactly one
+  handler, that every paged query is an `IPagedQuery<T>`, that every handler is registered, and the same for validators.
+  It checks that no code takes a handler as a parameter, and resolves every use case's handler and behaviors, which
+  building the container does not check for open generic behaviors. It also checks that Application interfaces live in
+  `Common.Interfaces`, that no type is named `*Dto`, that entity properties are `init`-only, and that every repository
+  and module API method returns a `Task` and takes a `CancellationToken`. For events it checks that each is a sealed
+  record named `*Event` in its module's `Contracts.Events` with at least one subscriber, that each event handler is
+  sealed, named after its one event (`<Event>Handler`), filed in `EventHandlers` and registered, that whatever publishes
+  is a command handler, and that every module's context maps an outbox and an inbox and registers them for its own
+  Contracts and Application. Since a command finds its module's unit of work by the assembly that declares it, every use
+  case record lives in its handler's assembly, and no assembly uses `System.Transactions`. `IInvalidatesCache` may only
+  be implemented by a command record and `ICachedQuery` only by a query record, since the behaviors wrap nothing else.
+  The module registrations must build with no singleton holding a scoped service, and `PagedQueryValidator` must check
+  every paged query and no other.
 
 <br>
 
@@ -572,7 +592,7 @@ Each rule has one home, chosen by what it needs:
   `{ success, message, data }` body for v1. `V1ContractTests` pins every v1 response.
 - Transactions: every command runs in its module's transaction, through that module's `IUnitOfWork` over the
   module's context for the scope (one per request), which its repositories and message store share.
-  `CommandTransactionBehavior` begins it, saves and commits once the handler succeeds, and rolls it back otherwise; a
+  `TransactionBehavior` begins it, saves and commits once the handler succeeds, and rolls it back otherwise; a
   command run inside a transaction already open (the event dispatcher's, or development seeding's) joins it.
   - Repositories save each write at once (write-through), so a generated id is set when the write returns and a later
     read sees it; the transaction makes the command's writes commit or roll back together. After each write the
@@ -603,7 +623,7 @@ Each rule has one home, chosen by what it needs:
   fewer iterations. The test host hashes with 1,000 iterations to keep the suite fast.
 - Uploaded car images are stored under `src/Bootstrapper/Rentar.Api/wwwroot/uploads` (`Paths:DefaultCarImagePath`)
 
-**Dependency Resolver**: _Microsoft.Extensions.DependencyInjection, with Scrutor for scanning and decoration_
+**Dependency Resolver**: _Microsoft.Extensions.DependencyInjection, with Scrutor for scanning_
 
 **Validation**: _FluentValidation_
 

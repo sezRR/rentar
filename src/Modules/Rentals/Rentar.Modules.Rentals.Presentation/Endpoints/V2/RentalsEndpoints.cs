@@ -5,10 +5,8 @@ using Microsoft.AspNetCore.Routing;
 using Rentar.Modules.Rentals.Application.Commands;
 using Rentar.Modules.Rentals.Application.Common.Models;
 using Rentar.Modules.Rentals.Application.Queries;
-using Rentar.Modules.Rentals.Domain;
 using Rentar.Shared.Application.Security;
 using Rentar.Shared.Application.UseCases;
-using Rentar.Shared.Kernel.Paging;
 using Rentar.Shared.Presentation.Endpoints;
 
 namespace Rentar.Modules.Rentals.Presentation.Endpoints.V2;
@@ -47,13 +45,13 @@ public class RentalsEndpoints : IEndpoint
     /// the caller does not work at answers 404.
     /// </summary>
     private static async Task<Ok<PagedResponse<RentalResponse>>> GetByCompany(
-        IQueryHandler<GetCompanyRentalsQuery, Page<Rental>> getCompanyRentals,
+        ISender sender,
         ICurrentUser currentUser,
         int companyId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        var rentals = await getCompanyRentals.HandleAsync(
+        var rentals = await sender.SendAsync(
             new GetCompanyRentalsQuery(currentUser.RequireUserId(), companyId, paging.ToRequest()),
             cancellationToken);
         return RestResults.Paged(rentals, RentalResponse.From);
@@ -63,25 +61,24 @@ public class RentalsEndpoints : IEndpoint
     /// Lists one page of rentals, optionally only those of a car, cancelled ones included; <c>status</c> tells them apart.
     /// </summary>
     private static async Task<Ok<PagedResponse<RentalResponse>>> GetAll(
-        IQueryHandler<GetRentalsQuery, Page<Rental>> getRentals,
-        IQueryHandler<GetRentalsByCarQuery, Page<Rental>> getRentalsByCar,
+        ISender sender,
         int? carId,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
         var rentals = carId is { } car
-            ? await getRentalsByCar.HandleAsync(new GetRentalsByCarQuery(car, paging.ToRequest()), cancellationToken)
-            : await getRentals.HandleAsync(new GetRentalsQuery(paging.ToRequest()), cancellationToken);
+            ? await sender.SendAsync(new GetRentalsByCarQuery(car, paging.ToRequest()), cancellationToken)
+            : await sender.SendAsync(new GetRentalsQuery(paging.ToRequest()), cancellationToken);
 
         return RestResults.Paged(rentals, RentalResponse.From);
     }
 
     private static async Task<Results<Ok<RentalResponse>, ProblemHttpResult>> GetById(
-        IQueryHandler<GetRentalByIdQuery, Rental?> getRentalById,
+        ISender sender,
         int id,
         CancellationToken cancellationToken)
     {
-        var rental = await getRentalById.HandleAsync(new GetRentalByIdQuery(id), cancellationToken);
+        var rental = await sender.SendAsync(new GetRentalByIdQuery(id), cancellationToken);
         return rental is null ? RestResults.NotFound("Rental", id) : TypedResults.Ok(RentalResponse.From(rental));
     }
 
@@ -90,21 +87,21 @@ public class RentalsEndpoints : IEndpoint
     /// or user is gone, is left out.
     /// </summary>
     private static async Task<Ok<PagedResponse<RentalDetailResponse>>> GetDetails(
-        IQueryHandler<GetRentalDetailsQuery, Page<RentalDetailResponse>> getRentalDetails,
+        ISender sender,
         [AsParameters] PageParameters paging,
         CancellationToken cancellationToken)
     {
-        return RestResults.Paged(await getRentalDetails.HandleAsync(new GetRentalDetailsQuery(paging.ToRequest()), cancellationToken));
+        return RestResults.Paged(await sender.SendAsync(new GetRentalDetailsQuery(paging.ToRequest()), cancellationToken));
     }
 
     private static async Task<Ok<RentalAvailabilityResponse>> GetAvailability(
-        IQueryHandler<CheckCarAvailabilityQuery, bool> checkCarAvailability,
+        ISender sender,
         int carId,
         DateTime rentDate,
         DateTime returnDate,
         CancellationToken cancellationToken)
     {
-        var available = await checkCarAvailability.HandleAsync(new CheckCarAvailabilityQuery(carId, rentDate, returnDate), cancellationToken);
+        var available = await sender.SendAsync(new CheckCarAvailabilityQuery(carId, rentDate, returnDate), cancellationToken);
         return TypedResults.Ok(new RentalAvailabilityResponse(carId, rentDate, returnDate, available));
     }
 
@@ -114,12 +111,12 @@ public class RentalsEndpoints : IEndpoint
     /// An overlapping active booking of either the car or the customer answers 409.
     /// </summary>
     private static async Task<Created<RentalResponse>> Create(
-        ICommandHandler<CreateRentalCommand, Rental> createRental,
+        ISender sender,
         HttpRequest request,
         CreateRentalCommand command,
         CancellationToken cancellationToken)
     {
-        var rental = await createRental.HandleAsync(command, cancellationToken);
+        var rental = await sender.SendAsync(command, cancellationToken);
         return RestResults.Created(request, rental.Id, RentalResponse.From(rental));
     }
 }

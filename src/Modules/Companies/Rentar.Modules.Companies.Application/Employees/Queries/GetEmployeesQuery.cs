@@ -14,7 +14,7 @@ namespace Rentar.Modules.Companies.Application.Employees.Queries;
 /// <see cref="ActorUserId"/> holding <see cref="CompanyPermissions.EmployeesRead"/>; throws
 /// <see cref="NotFoundException"/> or <see cref="ForbiddenException"/> otherwise.
 /// </summary>
-public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery;
+public sealed record GetEmployeesQuery(int ActorUserId, int CompanyId, PageRequest? Page = null) : IPagedQuery<EmployeeDetailResponse>;
 
 public sealed class GetEmployeesQueryHandler(IEmployeeRepository employeeRepository, IIdentityModuleApi identityModule)
     : IQueryHandler<GetEmployeesQuery, Page<EmployeeDetailResponse>>

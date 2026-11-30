@@ -7,6 +7,7 @@ namespace Rentar.Shared.Application.UseCases;
 /// </summary>
 [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithInheritors)]
 public interface IQueryHandler<in TQuery, TResult>
+    where TQuery : IQuery<TResult>
 {
     Task<TResult> HandleAsync(TQuery query, CancellationToken cancellationToken = default);
 }
